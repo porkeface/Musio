@@ -20,7 +20,7 @@
       </div>
 
       <div id="nav-right">
-        <div id="nav-right-left">
+        <div id="nav-right-inner">
           <div>
             <form method="get" action="">
               <input type="search" class="search-input" placeholder="搜索..." value="">
@@ -75,10 +75,16 @@
 
 </template>
 
+
 <script lang="ts" setup>
+import '@/css/global.css'
 import { createApp, ref, reactive } from 'vue';
 const rea = ref(0)
 </script>
+
+<!-- <style>
+/* @import '@/css/global.css' */
+</style> -->
 
 <style scoped>
 *,template {
@@ -91,6 +97,7 @@ a{
   text-decoration: none;
   color: #333;
 }
+
 #nav {
   display: flex;
   justify-content: space-around;
@@ -112,6 +119,7 @@ a{
 
 #nav-name a{
   /* padding: 5px 10px; */
+  font-size: var(--theme-size);
   border-radius: 10px;
   background-color: red;
 
@@ -119,10 +127,15 @@ a{
 
 #nav-cat{
   padding:0px 10px ;
+
 }
 #nav-cat ul {
   display: flex;
   gap: 20px;
+
+
+
+  
 }
 
 #nav-cat ul li {
@@ -140,7 +153,7 @@ a{
   display: flex;
 
 }
-#nav-right-left div {
+#nav-right-inner div {
   display: inline-block;
 }
 

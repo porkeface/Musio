@@ -1,4 +1,5 @@
 <template>
+    <!-- <link href="./css/all.min.css" rel="stylesheet"> -->
   <header class="header">
     <nav id="nav">
       <div id="nav-name">
@@ -8,7 +9,8 @@
       <div id="nav-cat">
         <ul>
           <li>
-            <a href="">首页</a>
+            <a href="">首页
+            </a>
           </li>
           <li>
             <a href="">新人必听</a>
@@ -25,7 +27,7 @@
             <form method="get" action="">
               <input type="search" class="search-input" placeholder="搜索..." value="">
               <button type="submit" class="search-btn">
-                <i>按钮</i>
+                <i class="fa fa-search"></i>
               </button>
             </form>
           </div>
@@ -77,6 +79,7 @@
 
 
 <script lang="ts" setup>
+import '@/css/all.min.css'
 import '@/css/global.css'
 import { createApp, ref, reactive } from 'vue';
 const rea = ref(0)
@@ -104,7 +107,7 @@ a{
   padding: 10px 150px;
   background-color: brown;
   align-items: center;
-
+  flex-wrap: wrap;
 }
 
 #nav div {
@@ -119,7 +122,9 @@ a{
 
 #nav-name a{
   /* padding: 5px 10px; */
-  font-size: var(--theme-size);
+  font-size:var(--theme-size);
+  font-family: var(--font-family);
+  width: max-content;
   border-radius: 10px;
   background-color: red;
 
@@ -143,6 +148,7 @@ a{
   padding: 2px 10px;
   background-color: red;
   display: inline-block;
+  width: max-content;
 }
 
 #nav-cat ul li:first-child{

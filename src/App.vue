@@ -20,7 +20,7 @@
       </div>
 
       <div id="nav-right">
-        <div id="nav-right-right">
+        <div id="nav-right-left">
           <div>
             <form method="get" action="">
               <input type="search" class="search-input" placeholder="搜索..." value="">
@@ -84,52 +84,63 @@ const rea = ref(0)
 *,template {
   margin: 0;
   padding: 0;
-  /* height: 100%;
-  
-  */
+  height: 100%;
   width: auto;
 }
-
+a{
+  text-decoration: none;
+  color: #333;
+}
 #nav {
   display: flex;
   justify-content: space-around;
+  padding: 10px 150px;
+  background-color: brown;
+  align-items: center;
 
 }
 
 #nav div {
-  /* display: inline-block;
-  padding: 10px; */
+  /* display: inline-block; */
+  /* padding: 0 10px; */
   border-radius: 10px;
   background-color: blueviolet;
   display: flex;
   justify-content: center;
   align-items: center;
 }
+
 #nav-name a{
-  /* padding: 10px; */
+  /* padding: 5px 10px; */
   border-radius: 10px;
   background-color: red;
 
 }
-/* #nav-cat{
-  display: flex;
-  gap: 10px;
-} */
+
+#nav-cat{
+  padding:0px 10px ;
+}
 #nav-cat ul {
   display: flex;
-
   gap: 20px;
 }
 
 #nav-cat ul li {
-  /* text-decoration: none; */
   border-radius: 10px;
-  padding: 10px;
+  padding: 2px 10px;
   background-color: red;
   display: inline-block;
 }
 
-#nav-right-right div {
+#nav-cat ul li:first-child{
+    border: 1px solid black;
+}
+
+#nav-right{
+  display: flex;
+
+}
+#nav-right-left div {
   display: inline-block;
 }
 

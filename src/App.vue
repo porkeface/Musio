@@ -23,35 +23,35 @@
 
       <div id="nav-right">
         <div id="nav-right-inner">
-          <div>
+          <div id="search">
             <form method="get" action="">
               <input type="search" class="search-input" placeholder="搜索..." value="">
               <button type="submit" class="search-btn">
-                <i class="fa fa-search"></i>
+                <i class="fas fa-search" ></i>
               </button>
             </form>
           </div>
           <div id="dropdown">
             <button type="button">
-              <i class="fa fa-sun-o"></i>
-              <span class="visually-hidden bs-theme-text">主题颜色切换</span>
+              <i class="fal fa-sun"></i>
+              <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
             </button>
             <ul>
               <li>
                 <button type="button">
-                  <i></i>
+                  <i class="fal fa-sun"></i>
                   <span>Light</span>
                 </button>
               </li>
               <li>
                 <button type="button">
-                  <i></i>
+                  <i class="fal fa-moon" ></i>
                   <span>Dark</span>
                 </button>
               </li>
               <li>
                 <button type="button">
-                  <i></i>
+                  <i class="fas fa-adjust" ></i>
                   <span>Auto</span>
                 </button>
               </li>
@@ -102,9 +102,10 @@ a{
 }
 
 #nav {
+  min-height: 3vh;
   display: flex;
   justify-content: space-around;
-  padding: 10px 150px;
+  padding: 10px 15%;
   background-color: brown;
   align-items: center;
   flex-wrap: wrap;
@@ -113,10 +114,11 @@ a{
 #nav div {
   /* display: inline-block; */
   /* padding: 0 10px; */
+  
   border-radius: 10px;
-  background-color: blueviolet;
+  background-color: rgb(255, 255, 255);
   display: flex;
-  justify-content: center;
+  justify-content:space-around;
   align-items: center;
 }
 
@@ -126,7 +128,7 @@ a{
   font-family: var(--font-family);
   width: max-content;
   border-radius: 10px;
-  background-color: red;
+  background-color: rgb(255, 0, 0);
 
 }
 
@@ -137,10 +139,9 @@ a{
 #nav-cat ul {
   display: flex;
   gap: 20px;
+  justify-content: center;
+  align-items: center;
 
-
-
-  
 }
 
 #nav-cat ul li {
@@ -157,20 +158,48 @@ a{
 
 #nav-right{
   display: flex;
-
+  height: 100%;
 }
+
+#nav-right-inner{
+  height: 100%;
+  display: flex;
+  /* justify-content: center; */
+  /* align-items: center; */
+  padding: 4px 0;
+}
+
 #nav-right-inner div {
-  display: inline-block;
+  /* padding: 2px 0; */
+  
+}
+
+form{
+  display: contents;/*无布局容器 */
+  border: 1px solid black;
+}
+
+.search-input{
+
 }
 
 #dropdown ul{
   display: none;
 }
 
+/* #dropdown ul:hover{
+  display: block;
+} */
+
 #dropdown ul li{
   list-style-type: none;
-  
 }
+
+.search-btn{
+  /* background: none; */
+  /* opacity: 0; */
+}
+
 
 #wrap {
   display: flex;

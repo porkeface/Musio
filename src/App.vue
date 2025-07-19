@@ -180,7 +180,10 @@ form{
 }
 
 .search-input{
-
+  border-radius: 10px;
+  border: none;
+  /* border-width: 0; */
+  /* border: 1px solid transparent; */
 }
 
 #dropdown ul{

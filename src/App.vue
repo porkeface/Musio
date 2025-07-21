@@ -171,21 +171,51 @@ a{
 
 #nav-right-inner div {
   /* padding: 2px 0; */
+  padding: 0 7px;
   
 }
 
+#search{
+  display: flex;
+  align-items: center;
+  /* border: 1px solid #333; */
+  padding: 30px 0px;
+  margin: 0 10px;
+  /* border-radius: 10px; */
+  background-color: rgb(255, 255, 255);
+}
+
 form{
+
   display: contents;/*无布局容器 */
-  border: 1px solid black;
+  /* border: 1px solid black; */
 }
 
 .search-input{
-  border-radius: 10px;
+  /* border-radius: 10px; */
   border: none;
+  padding: 5px 10px;
+  /* outline: none; */
   /* border-width: 0; */
-  /* border: 1px solid transparent; */
+  /* border: 0px solid transparent; */
 }
 
+
+
+.search-btn{
+  background: none;
+  outline: none;
+  border: none;
+  /* opacity: 0; */
+}
+
+#dropdown button{
+  padding: 2px;
+  border-radius: 50%;
+  outline: none;
+  border: none;
+  background-color:wheat;
+}
 #dropdown ul{
   display: none;
 }
@@ -196,11 +226,6 @@ form{
 
 #dropdown ul li{
   list-style-type: none;
-}
-
-.search-btn{
-  /* background: none; */
-  /* opacity: 0; */
 }
 
 

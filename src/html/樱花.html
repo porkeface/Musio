@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>樱花飘落效果</title>
+  <style>
+    /* 设置页面整体样式：去除边距，设置全屏高度和背景渐变色 */
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100%;
+      background: linear-gradient(to bottom, #000428, #004e92); /* 渐变背景 */
+    }
+
+    /* canvas 元素用于绘制樱花动画 */
+    #sakura {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none; /* 避免遮挡点击 */
+    }
+
+    /* 页面中间标题样式 */
+    h1 {
+      color: white;
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 3em;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+<!-- 画布元素，用于绘制樱花瓣 -->
+<canvas id="sakura"></canvas>
+
+<!-- 页面主标题 -->
+<h1>欢迎来到我的网站 🌸</h1>
+
+<script>
+  // 获取 canvas 元素并设置上下文
+  const canvas = document.getElementById("sakura");
+  const ctx = canvas.getContext("2d");
+
+  // 设置 canvas 尺寸为浏览器窗口尺寸
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+
+  // 创建花瓣数组
+  const petals = [];
+  const petalCount = 50; // 花瓣数量
+
+  // 花瓣对象构造函数
+  function Petal() {
+    // 随机生成初始位置、大小、倾斜角度等属性
+    this.x = Math.random() * width;             // 水平位置
+    this.y = Math.random() * height;            // 垂直位置
+    this.r = Math.random() * 5 + 5;             // 半径（花瓣大小）
+    this.d = Math.random() * petalCount;        // 用于控制下落速度
+    this.tilt = Math.floor(Math.random() * 5) - 5; // 倾斜幅度
+    this.tiltAngleIncremental = Math.random() * 0.07 + 0.05; // 倾斜角度变化量
+    this.tiltAngle = 0;                         // 当前倾斜角度
+
+    // 绘制当前花瓣
+    this.draw = function() {
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(255,182,193,0.8)"; // 粉色透明圆形模拟樱花瓣
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2, true);
+      ctx.fill();
+    };
+  }
+
+  // 初始化所有花瓣
+  for (let i = 0; i < petalCount; i++) {
+    petals.push(new Petal());
+  }
+
+  // 动画绘制函数
+  function draw() {
+    // 清除上一帧
+    ctx.clearRect(0, 0, width, height);
+
+    // 遍历所有花瓣并绘制
+    for (let i = 0; i < petalCount; i++) {
+      const p = petals[i];
+      p.draw(); // 绘制
+
+      // 控制花瓣移动轨迹
+      p.y += Math.cos(p.d) + 0.1+ p.r / 10;        // 下落速度与花瓣大小有关
+      p.x += Math.sin(p.d) *2;                      // 水平飘动
+      p.tiltAngle += p.tiltAngleIncremental;     // 更新倾斜角度
+      p.x += Math.sin(p.tiltAngle) ;          // 倾斜偏移影响水平飘动
+
+      // 如果花瓣超出底部或边界，则重置为顶部重新落下
+      if (p.y > height || p.x > width || p.x < 0) {
+        petals[i] = new Petal();
+        petals[i].y = 0;
+      }
+    }
+
+    // 请求下一帧动画
+    requestAnimationFrame(draw);
+  }
+
+  // 启动动画
+  draw();
+
+  // 浏览器窗口大小变化时，自动适配 canvas 大小
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+</script>
+
+</body>
+</html>

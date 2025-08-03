@@ -1,5 +1,6 @@
 <template>
-    <!-- <link href="./css/all.min.css" rel="stylesheet"> -->
+  <link href="./css/all.min.css" rel="stylesheet">
+
   <header class="header">
     <nav id="nav">
       <div id="nav-name">
@@ -24,13 +25,14 @@
       <div id="nav-right">
         <div id="nav-right-inner">
           <div id="search">
-            <form method="get" action="">
-              <input type="search" class="search-input" placeholder="搜索..." value="">
-              <button type="submit" class="search-btn">
-                <i class="fas fa-search" ></i>
-              </button>
-              
-            </form>
+            <div v-if="showSearch" id="search">
+              <form method="get" action="">
+                <input type="search" class="search-input" placeholder="搜索..." v-model="query" />
+              </form>
+            </div>
+            <button type="submit" class="search-btn" @click="toggleSearch">
+              <i class="fas fa-search"></i>
+            </button>
           </div>
           <div id="dropdown">
             <button type="button">
@@ -46,13 +48,13 @@
               </li>
               <li>
                 <button type="button">
-                  <i class="fal fa-moon" ></i>
+                  <i class="fal fa-moon"></i>
                   <span>Dark</span>
                 </button>
               </li>
               <li>
                 <button type="button">
-                  <i class="fas fa-adjust" ></i>
+                  <i class="fas fa-adjust"></i>
                   <span>Auto</span>
                 </button>
               </li>
@@ -63,7 +65,9 @@
     </nav>
   </header>
 
-  <main>
+  <main>  
+<!-- 画布元素，用于绘制樱花瓣 -->
+<canvas id="sakura"></canvas>
     <div id="wrap" style="background-color:cadetblue;">
       <span class="wrap-body">
         <a class="item" style="background-color: aliceblue;">收藏</a>
@@ -82,8 +86,16 @@
 <script lang="ts" setup>
 import '@/css/all.min.css'
 import '@/css/global.css'
-import { createApp, ref, reactive } from 'vue';
+import { createApp, ref, reactive, onMounted, onUnmounted } from 'vue';
 const rea = ref(0)
+
+const showSearch = ref(false)
+const query = ref('')
+const searchWrapper = ref(null)
+
+const toggleSearch = () => {
+  showSearch.value = true
+}
 </script>
 
 <!-- <style>
@@ -91,13 +103,15 @@ const rea = ref(0)
 </style> -->
 
 <style scoped>
-*,template {
+*,
+template {
   margin: 0;
   padding: 0;
   height: 100%;
   width: auto;
 }
-a{
+
+a {
   text-decoration: none;
   color: #333;
 }
@@ -115,17 +129,17 @@ a{
 #nav div {
   /* display: inline-block; */
   /* padding: 0 10px; */
-  
+
   border-radius: 10px;
   background-color: rgb(255, 255, 255);
   display: flex;
-  justify-content:space-around;
+  justify-content: space-around;
   align-items: center;
 }
 
-#nav-name a{
+#nav-name a {
   /* padding: 5px 10px; */
-  font-size:var(--theme-size);
+  font-size: var(--theme-size);
   font-family: var(--font-family);
   width: max-content;
   border-radius: 10px;
@@ -133,10 +147,11 @@ a{
 
 }
 
-#nav-cat{
-  padding:0px 10px ;
+#nav-cat {
+  padding: 0px 10px;
 
 }
+
 #nav-cat ul {
   display: flex;
   gap: 20px;
@@ -153,16 +168,16 @@ a{
   width: max-content;
 }
 
-#nav-cat ul li:first-child{
-    border: 1px solid black;
+#nav-cat ul li:first-child {
+  border: 1px solid black;
 }
 
-#nav-right{
+#nav-right {
   display: flex;
   height: 100%;
 }
 
-#nav-right-inner{
+#nav-right-inner {
   height: 100%;
   display: flex;
   /* justify-content: center; */
@@ -175,19 +190,20 @@ a{
   /* background-color: rgb(180, 52, 52); */
 }
 
-#search{
+#search {
   display: flex;
   align-items: center;
   border: 1px solid #333;
   border-radius: 20px !important;
 }
 
-form{
-  display: contents;/*无布局容器 */
+form {
+  display: contents;
+  /*无布局容器 */
   /* border: 1px solid black; */
 }
 
-.search-input{
+.search-input {
   border: none;
   padding: 7px 5px;
   outline: none;
@@ -197,21 +213,22 @@ form{
 
 
 
-.search-btn{
+.search-btn {
   background: none;
   /* outline: none; */
   border: none;
   /* opacity: 0; */
 }
 
-#dropdown button{
+#dropdown button {
   padding: 2px;
   border-radius: 50%;
   outline: none;
   border: none;
-  background-color:wheat;
+  background-color: wheat;
 }
-#dropdown ul{
+
+#dropdown ul {
   display: none;
 }
 
@@ -219,7 +236,7 @@ form{
   display: block;
 } */
 
-#dropdown ul li{
+#dropdown ul li {
   list-style-type: none;
 }
 

@@ -29,6 +29,7 @@
               <button type="submit" class="search-btn">
                 <i class="fas fa-search" ></i>
               </button>
+              
             </form>
           </div>
           <div id="dropdown">

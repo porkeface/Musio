@@ -1,12 +1,13 @@
 <template>
   <link href="./css/all.min.css" rel="stylesheet">
+  <!-- 画布元素，用于绘制樱花瓣 -->
+  <Sakura />
 
   <header class="header">
     <nav id="nav">
       <div id="nav-name">
         <a href="">网页名称</a>
       </div>
-
       <div id="nav-cat">
         <ul>
           <li>
@@ -64,10 +65,8 @@
       </div>
     </nav>
   </header>
-
   <main>  
-<!-- 画布元素，用于绘制樱花瓣 -->
-<canvas id="sakura"></canvas>
+
     <div id="wrap" style="background-color:cadetblue;">
       <span class="wrap-body">
         <a class="item" style="background-color: aliceblue;">收藏</a>
@@ -84,8 +83,11 @@
 
 
 <script lang="ts" setup>
-import '@/css/all.min.css'
-import '@/css/global.css'
+import '@/css/all.min.css';
+import '@/css/global.css';
+// 确保路径正确，且文件名大小写匹配
+import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
+
 import { createApp, ref, reactive, onMounted, onUnmounted } from 'vue';
 const rea = ref(0)
 

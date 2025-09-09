@@ -5,7 +5,10 @@ template {
   height: 100%;
   width: auto;
 }
-
+header{
+  background-color: #333;
+  border-radius: 10px;
+}
 a {
   text-decoration: none;
   color: #333;

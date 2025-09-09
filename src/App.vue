@@ -103,7 +103,7 @@ import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue'
 const rea = ref(0)
 
 const showSearch = ref(false)
-const showDrop = ref(true)
+const showDrop = ref(false)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
 
@@ -162,7 +162,6 @@ onUnmounted(() => {
 });
 
 const toggleMenu = () => {
-  alert("点击了切换主题按钮")
   showDrop.value = !showDrop.value;
 };
 

@@ -39,7 +39,7 @@
                   placeholder="搜索..."
                   v-model="query"
                   ref="searchInput"
-                  @blur="showSearch = false"
+                  @blur="handleBlur"
                 />
                 <button type="submit" class="search-btn" @click="toggleSearch">
                   <i class="fas fa-search"></i>
@@ -47,12 +47,12 @@
               </form>
             </div>
 
-          <div id="dropdown">
+          <div id="dropdown" @click="toggleMenu">
             <button type="button">
               <i class="fal fa-sun"></i>
               <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
             </button>
-            <ul>
+            <ul v-show="showDrop" >
               <li>
                 <button type="button">
                   <i class="fal fa-sun"></i>
@@ -99,9 +99,11 @@
 import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
 
 import { createApp, ref, nextTick,reactive, onMounted, onUnmounted } from 'vue';
+
 const rea = ref(0)
 
 const showSearch = ref(false)
+const showDrop = ref(true)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
 
@@ -115,8 +117,9 @@ const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
           searchInput.value?.focus();
         });
       } else {
-        // 第二次点击 → 允许表单提交
+                // 第二次点击 → 允许表单提交
         // 什么也不用做，让 form 的 submit 触发
+
       }
     };
 
@@ -131,6 +134,40 @@ const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
       // 如果需要跳转，可以改成：
       // window.location.href = `/search?q=${encodeURIComponent(query.value)}`
     };
+
+    // 输入框失去焦点逻辑
+    const handleBlur = (e: FocusEvent) => {
+      const relatedTarget = e.relatedTarget as HTMLElement | null;
+      if (relatedTarget?.classList.contains('search-btn')) {
+        console.log(showSearch.value);
+        return;
+      }
+      showSearch.value = false;
+    };
+// 全局点击事件：点击搜索区域外隐藏输入框
+const handleGlobalClick = (e: MouseEvent) => {
+  if (!showSearch.value) return;
+  const target = e.target as HTMLElement;
+  const searchContainer = document.getElementById('search');
+  // 如果点击不在搜索区域内，隐藏输入框
+  if (searchContainer && !searchContainer.contains(target)) {
+    showSearch.value = false;
+  }
+};
+
+onMounted(() => {
+  document.addEventListener('click', handleGlobalClick);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleGlobalClick);
+});
+
+    const toggleMenu = () => {
+      alert("点击了切换主题按钮")
+      showDrop.value = !showDrop.value;
+    };
+    
 </script>
 
 <style>

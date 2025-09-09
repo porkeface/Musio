@@ -98,7 +98,7 @@
 // 确保路径正确，且文件名大小写匹配
 import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
 
-import { createApp, ref, nextTick,reactive, onMounted, onUnmounted } from 'vue';
+import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
 
 const rea = ref(0)
 
@@ -107,43 +107,41 @@ const showDrop = ref(true)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
 
-    // 点击按钮逻辑
-    const toggleSearch = (e:Event) => {
-      if (!showSearch.value) {
-        // 第一次点击 → 显示输入框并聚焦
-        e.preventDefault(); // 阻止表单立即提交
-        showSearch.value = true;
-        nextTick(() => {
-          searchInput.value?.focus();
-        });
-      } else {
-                // 第二次点击 → 允许表单提交
-        // 什么也不用做，让 form 的 submit 触发
+// 点击按钮逻辑
+const toggleSearch = (e: Event) => {
+  if (!showSearch.value) {
+    // 第一次点击 → 显示输入框并聚焦
+    e.preventDefault(); // 阻止表单立即提交
+    showSearch.value = true;
+    nextTick(() => {
+      searchInput.value?.focus();
+    });
+  }
+    // 第二次点击 → 允许表单提交
+    // 什么也不用做，让 form 的 submit 触发
 
-      }
-    };
+};
 
-    // 表单提交逻辑
-    const submitSearch = () => {
-      if (!query.value.trim()) {
-        alert("请输入搜索内容");
-        return;
-      }
-      alert("搜索关键词:"+query.value);
+// 表单提交逻辑
+const submitSearch = () => {
+  if (!query.value.trim()) {
+    alert("请输入搜索内容");
+    return;
+  }
+  alert("搜索关键词:" + query.value);
 
-      // 如果需要跳转，可以改成：
-      // window.location.href = `/search?q=${encodeURIComponent(query.value)}`
-    };
+  // 如果需要跳转，可以改成：
+  // window.location.href = `/search?q=${encodeURIComponent(query.value)}`
+};
 
-    // 输入框失去焦点逻辑
-    const handleBlur = (e: FocusEvent) => {
-      const relatedTarget = e.relatedTarget as HTMLElement | null;
-      if (relatedTarget?.classList.contains('search-btn')) {
-        console.log(showSearch.value);
-        return;
-      }
-      showSearch.value = false;
-    };
+// 输入框失去焦点逻辑
+const handleBlur = (e: FocusEvent) => {
+  const relatedTarget = e.relatedTarget as HTMLElement | null;
+  if (relatedTarget?.classList.contains('search-btn')) {
+    return;
+  }
+  showSearch.value = false;
+};
 // 全局点击事件：点击搜索区域外隐藏输入框
 const handleGlobalClick = (e: MouseEvent) => {
   if (!showSearch.value) return;
@@ -163,11 +161,11 @@ onUnmounted(() => {
   document.removeEventListener('click', handleGlobalClick);
 });
 
-    const toggleMenu = () => {
-      alert("点击了切换主题按钮")
-      showDrop.value = !showDrop.value;
-    };
-    
+const toggleMenu = () => {
+  alert("点击了切换主题按钮")
+  showDrop.value = !showDrop.value;
+};
+
 </script>
 
 <style>

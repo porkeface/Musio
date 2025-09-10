@@ -47,7 +47,7 @@
               </form>
             </div>
 
-          <div id="dropdown" @click="toggleMenu">
+          <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
             <button type="button">
               <i class="fal fa-sun"></i>
               <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
@@ -88,6 +88,7 @@
         <a class="item" style="background-color: aliceblue;">全部歌曲</a>
         <a class="item" style="background-color: aliceblue;">听歌报告</a>
       </span>
+      
     </div>
   </main>
 
@@ -153,13 +154,60 @@ const handleGlobalClick = (e: MouseEvent) => {
   }
 };
 
+
+// 滚动事件处理
+const handleScroll = () => {
+  const header = document.querySelector('.header');
+  if (window.scrollY > 0) {
+    header?.classList.add('sticky');
+  } else {
+    header?.classList.remove('sticky');
+  }
+};
+
 onMounted(() => {
   document.addEventListener('click', handleGlobalClick);
+  window.addEventListener('scroll', handleScroll);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', handleGlobalClick);
+  window.removeEventListener('scroll', handleScroll);
 });
+
+
+// 鼠标进入 header 时
+const handleMouseEnter = () => {
+  showDrop.value = true; // 悬浮时显示下拉菜单
+};
+
+// 鼠标离开 header 时，暂不立即隐藏
+const handleMouseLeave = (e: MouseEvent) => {
+  // 仅当鼠标离开 header 且不在 dropdown 区域时隐藏
+  const relatedTarget = e.relatedTarget as HTMLElement | null;
+  if (relatedTarget && !headerContains(relatedTarget)) {
+    showDrop.value = false;
+  }
+};
+
+// 鼠标进入 dropdown 时
+const handleDropdownEnter = () => {
+  showDrop.value = true; // 保持下拉菜单可见
+};
+
+// 鼠标离开 dropdown 时
+const handleDropdownLeave = (e: MouseEvent) => {
+  const relatedTarget = e.relatedTarget as HTMLElement | null;
+  if (relatedTarget && !headerContains(relatedTarget)) {
+    showDrop.value = false; // 仅当完全离开交互区域时隐藏
+  }
+};
+
+// 检查元素是否在 header 内部（包括 dropdown）
+const headerContains = (element: HTMLElement) => {
+  const header = document.querySelector('#dropdown')?.parentElement;
+  return header?.contains(element) || false;
+};
 
 const toggleMenu = () => {
   showDrop.value = !showDrop.value;

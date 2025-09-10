@@ -6,8 +6,22 @@ template {
   width: auto;
 }
 header{
-  background-color: #333;
   border-radius: 10px;
+  position: sticky;
+  top: 0px;
+  margin: 0 auto;
+  /* padding: 10px 15%; */
+  padding: 12px 0;
+  box-sizing: border-box;
+  /* background-color: aqua; */
+  /* z-index: 1000; */
+}
+.header.sticky {
+  /* padding: 10px 0px; */
+  width:90%;
+  background-color: #333; /* 滚动时变暗 */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); /* 添加阴影 */
+  font-size: 14px; /* 滚动时缩小字体，可选 */
 }
 a {
   text-decoration: none;
@@ -18,7 +32,7 @@ a {
   min-height: 3vh;
   display: flex;
   justify-content: space-around;
-  padding: 10px 15%;
+  /* padding: 10px 15%; */
   /* background-color: brown; */
   align-items: center;
   flex-wrap: wrap;
@@ -43,12 +57,11 @@ a {
 
 #nav-cat {
   padding: 0px 10px;
-
 }
 
 #nav-cat ul {
   display: flex;
-  gap: 20px;
+  gap: 15px;
   justify-content: center;
   align-items: center;
 
@@ -131,9 +144,7 @@ form {
   height: max-content;
   background-color: rgb(255, 255, 255);
   border-radius: 5px;
-  border: 1px solid #ccc;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-}
+  border: 1px solid #ccc;}
 
 #dropdown ul li {
   list-style-type: none;

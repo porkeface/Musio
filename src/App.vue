@@ -1,7 +1,8 @@
 <template>
-  <link href="./css/all.min.css" rel="stylesheet">
   <!-- 画布元素，用于绘制樱花瓣 -->
-  <Sakura />
+  <!-- <Sakura /> -->
+  <!-- 微光效果组件 -->
+   <Glimmer/>
 
   <header class="header">
     <nav id="nav">
@@ -98,6 +99,7 @@
 <script lang="ts" setup>
 // 确保路径正确，且文件名大小写匹配
 import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
+import Glimmer from './vue/glimmer.vue'; // 引入Glimmer组件
 
 import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
 

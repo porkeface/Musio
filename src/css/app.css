@@ -4,8 +4,6 @@ template {
   padding: 0;
   height: 100%;
   width: auto;
-/* opacity: 0.9 */
-
 }
 
 header{
@@ -146,7 +144,7 @@ form {
   height: max-content;
   background-color: rgb(0, 0, 0);
   border-radius: 5px;
-  border: 1px solid #ccc;
+  border: 2px solid #ccc;
 }
   
 

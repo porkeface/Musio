@@ -6,7 +6,7 @@
   <header class="header">
     <nav id="nav">
       <div id="nav-name">
-        <a href="">网页名称</a>
+        <a href="">陈彬彬の歌单</a>
       </div>
       <div id="nav-cat">
         <ul>
@@ -15,7 +15,7 @@
             </a>
           </li>
           <li>
-            <a href="">新人必听</a>
+            <a href="">我的最爱</a>
           </li>
           <li>
             <a href="">下载地址</a>

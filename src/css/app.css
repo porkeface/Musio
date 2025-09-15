@@ -4,7 +4,10 @@ template {
   padding: 0;
   height: 100%;
   width: auto;
+/* opacity: 0.9 */
+
 }
+
 header{
   border-radius: 10px;
   position: sticky;
@@ -12,7 +15,10 @@ header{
   margin: 0 auto;
   padding: 12px 0;
   box-sizing: border-box;
+  /* background-color: white; */
+
 }
+
 .header.sticky {
   width:90%;
   background-color: #333; /* 滚动时变暗 */
@@ -21,7 +27,7 @@ header{
 }
 a {
   text-decoration: none;
-  color: #333;
+  color: white;
 }
 
 #nav {
@@ -34,7 +40,7 @@ a {
 
 #nav div {
   border-radius: 10px;
-  background-color: rgb(255, 255, 255);
+  /* background-color: rgb(255, 255, 255); */
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -68,7 +74,7 @@ a {
 }
 
 #nav-cat ul li:first-child {
-  border: 1px solid black;
+  border: 1px solid rgb(255, 255, 255);
 }
 
 #nav-right {
@@ -144,14 +150,19 @@ form {
   list-style-type: none;
 }
 
+i{
+  color: white;
+}
 
 #wrap {
   display: flex;
   justify-content: center;
-  font-size: 15px;
+  font-size: 15px; 
   border-radius: 10px;
   box-shadow: 10px;
   padding: 10px;
+  width: 80%;
+  margin: 0 auto;
 }
 
 .wrap-body {
@@ -172,4 +183,5 @@ form {
   box-shadow: 10px;
   text-align: center;
   line-height: 100px;
+  color: black !important;
 }

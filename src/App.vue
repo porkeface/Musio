@@ -49,19 +49,19 @@
 
           <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
             <button type="button">
-              <i class="fal fa-sun"></i>
+              <i class="fal fa-sun down"></i>
               <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
             </button>
             <ul v-show="showDrop" >
               <li>
                 <button type="button">
-                  <i class="fal fa-sun"></i>
+                  <i class="fal fa-sun down"></i>
                   <span>Light</span>
                 </button>
               </li>
               <li>
                 <button type="button">
-                  <i class="fal fa-moon"></i>
+                  <i class="fal fa-moon down"></i>
                   <span>Dark</span>
                 </button>
               </li>

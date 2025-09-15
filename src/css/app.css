@@ -180,8 +180,15 @@ i{
   gap: 10px;
   padding: 10px;
   border-radius: 5px;
-  background-color: aquamarine;
+  background-color: rgba(0, 0, 0, 0.4); /* 半透明背景 */
 }
+
+.wrap-body a  {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* 添加阴影效果 */
+  transition: box-shadow 0.3s ease; /* 平滑过渡效果 */
+  background-color: rgba(255, 255, 255, 0.6) ; 
+}
+
 
 .item {
   flex-grow: 1;
@@ -192,5 +199,5 @@ i{
   box-shadow: 10px;
   text-align: center;
   line-height: 100px;
-  color: black !important;
+  color: black ;
 }

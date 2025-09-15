@@ -79,14 +79,14 @@
   </header>
   <main>
 
-    <div id="wrap" style="background-color:cadetblue;">
+    <div id="wrap" >
       <span class="wrap-body">
-        <a class="item" style="background-color: aliceblue;">收藏</a>
-        <a class="item" style="background-color: aliceblue;">歌单</a>
-        <a class="item" style="background-color: aliceblue;">喜欢</a>
-        <a class="item" style="background-color: aliceblue;">收藏</a>
-        <a class="item" style="background-color: aliceblue;">全部歌曲</a>
-        <a class="item" style="background-color: aliceblue;">听歌报告</a>
+        <a class="item" >收藏</a>
+        <a class="item" >歌单</a>
+        <a class="item" >喜欢</a>
+        <a class="item" >收藏</a>
+        <a class="item" >全部歌曲</a>
+        <a class="item" >听歌报告</a>
       </span>
       
     </div>

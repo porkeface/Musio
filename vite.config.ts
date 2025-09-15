@@ -15,4 +15,7 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
+  server: {
+   port: 5173 // 替换为你想要的端口号，例如 8081
+  },
 })

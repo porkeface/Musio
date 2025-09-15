@@ -99,7 +99,7 @@ form {
 
 /* 输入框显示时额外的样式 */
 .active-form {
-  border: 1px solid black;
+  border: 2px solid rgb(85, 77, 238);
   background-color: black;
 
 }
@@ -144,7 +144,7 @@ form {
   top: 25px; 
   width: 100px;
   height: max-content;
-  background-color: rgb(255, 255, 255);
+  background-color: rgb(0, 0, 0);
   border-radius: 5px;
   border: 1px solid #ccc;
 }
@@ -152,14 +152,15 @@ form {
 
 #dropdown ul li {
   list-style-type: none;
+  color: white;
 }
 
 i{
   color: white;
 }
 
-#dropdown ul i {
-  color: #000000;
+#dropdown ul span {
+  color: #ffffff;
 
 }
 

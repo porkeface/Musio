@@ -1,6 +1,6 @@
 <template>
   <main class="song-list">
-    <div v-for="(song, index) in songs" :key="index" class="song-item">
+    <!-- <div v-for="(song, index) in songs" :key="index" class="song-item">
       <span>{{ song.title }} - {{ song.artist }}</span>
       <div class="song-controls">
         <button @click="$emit('play', index)" class="play-btn">▶️</button>
@@ -8,7 +8,10 @@
           ❤️
         </button>
       </div>
-    </div>
+    </div> -->
+    
+    <div >歌曲列表组件开发中...</div>
+
   </main>
 </template>
 
@@ -25,9 +28,12 @@ export default defineComponent({
 
 <style scoped>
 .song-list {
+  width: 30%;
+  margin: 0 auto;
   padding: 20px;
   height: calc(100vh - 200px);
   overflow-y: auto;
+  background-color: #ff6b6b;
 }
 
 .song-item {
@@ -55,5 +61,13 @@ export default defineComponent({
 
 .favorited {
   color: #ff6b6b;
+}
+
+sapn{
+  background-color: aqua;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 </style>

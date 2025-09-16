@@ -12,11 +12,11 @@ const router =createRouter({
     //路由规则
     routes:[
         {
-            path:'/home',
+            path:'/',
             component:Home
         }, 
         {
-            path:'/collection',
+            path:'/home/collection',
             component:SongList
         }, 
      ]

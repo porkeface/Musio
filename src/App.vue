@@ -12,8 +12,8 @@
       <div id="nav-cat">
         <ul>
           <li>
-            <a href="">首页
-            </a>
+            <RouterLink to="/" href="">首页
+            </RouterLink>
           </li>
           <li>
             <a href="">情绪小曲</a>
@@ -69,7 +69,8 @@
   </header>
 
   <main>
-      <RouterView></RouterView>
+      <RouterView />
+       <!-- <SongList /> -->
   </main>
   
   <AudioControlsComponent :currentSongUrl="'/src/song/红色高跟鞋纯享版.mp3'"  />
@@ -80,10 +81,12 @@
 import Home from './components/Home.vue'; // 引入Main组件
 import Sakura from './components/Sakura.vue'; // 引入Sakura组件
 import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
+import SongList from './components/SongList.vue'; // 引入歌曲列表组件
 import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
 import { RouterView,RouterLink } from 'vue-router';
+
 
 
 const rea = ref(0)

@@ -2,11 +2,11 @@
         <div id="wrap">
       <div class="wrap-body">
         <div class="item-group">
-          <a class="item">收藏</a>
+          <RouterLink to="/home/collection" class="item">收藏</RouterLink>
           <a class="item">喜欢</a>
         </div>
         <div class="item-group">
-          <a class="item"  href="./vue/AudioControlsComponent.vue" target="_blank">合集</a>
+          <a class="item" >合集</a>
           <a class="item">歌单</a>
         </div>
         <a class="item">全部歌曲</a>
@@ -16,7 +16,7 @@
 </template>
 
 <script  setup lang="ts"name="Home">
-// 这里可以添加一些逻辑，如果需要的话
+import { RouterLink } from 'vue-router';
 </script>
 
 <style scoped>
@@ -26,7 +26,7 @@
   font-size: 15px; 
   border-radius: 10px;
   box-shadow: 10px;
-  padding: 10px;
+  /* padding: 10px; */
   width: 80%;
   margin: 0 auto;
 }

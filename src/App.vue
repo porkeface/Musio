@@ -69,35 +69,22 @@
   </header>
 
   <main>
-
-    <div id="wrap">
-      <div class="wrap-body">
-        <div class="item-group">
-          <a class="item">收藏</a>
-          <a class="item">喜欢</a>
-        </div>
-        <div class="item-group">
-          <a class="item"  href="./vue/AudioControlsComponent.vue" target="_blank">合集</a>
-          <a class="item">歌单</a>
-        </div>
-        <a class="item">全部歌曲</a>
-        <a class="item">听歌报告</a>
-      </div>
-
-    </div>
+      <RouterView></RouterView>
   </main>
   
   <AudioControlsComponent :currentSongUrl="'/src/song/红色高跟鞋纯享版.mp3'"  />
 </template>
 
-
 <script lang="ts" setup>
 // 确保路径正确，且文件名大小写匹配
-import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
-import Glimmer from './vue/Glimmer.vue'; // 引入Glimmer组件
-import AudioControlsComponent from './vue/AudioControlsComponent.vue'; // 引入音频控制组件
+import Home from './components/Home.vue'; // 引入Main组件
+import Sakura from './components/Sakura.vue'; // 引入Sakura组件
+import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
+import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
+import { RouterView,RouterLink } from 'vue-router';
+
 
 const rea = ref(0)
 

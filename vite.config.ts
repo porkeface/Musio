@@ -15,7 +15,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
-  server: {
-   port: 5173 // 替换为你想要的端口号，例如 8081
+server: {
+    host: true,      // 监听所有地址
+    port: 3005,      // 端口号
+    open: false,     // 是否自动打开浏览器
+    strictPort: true // 端口被占用时直接退出
   },
 })

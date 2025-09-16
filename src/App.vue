@@ -2,7 +2,7 @@
   <!-- 画布元素，用于绘制樱花瓣 -->
   <!-- <Sakura /> -->
   <!-- 微光效果组件 -->
-   <Glimmer/>
+  <Glimmer />
 
   <header class="header">
     <nav id="nav">
@@ -16,10 +16,10 @@
             </a>
           </li>
           <li>
-            <a href="">我的最爱</a>
+            <a href="">情绪小曲</a>
           </li>
           <li>
-            <a href="">下载地址</a>
+            <a href="" @click="downloadSong">下载地址</a>
           </li>
         </ul>
       </div>
@@ -27,33 +27,22 @@
       <div id="nav-right">
         <div id="nav-right-inner">
 
-            <div id="search">
-              <form 
-              method="get" 
-              @submit.prevent="submitSearch"
-              :class="{ 'active-form': showSearch }"
-            >
-                <input
-                  v-show="showSearch"
-                  type="search"
-                  class="search-input"
-                  placeholder="搜索..."
-                  v-model="query"
-                  ref="searchInput"
-                  @blur="handleBlur"
-                />
-                <button type="submit" class="search-btn" @click="toggleSearch">
-                  <i class="fas fa-search"></i>
-                </button>
-              </form>
-            </div>
+          <div id="search">
+            <form method="get" @submit.prevent="submitSearch" :class="{ 'active-form': showSearch }">
+              <input v-show="showSearch" type="search" class="search-input" placeholder="搜索..." v-model="query"
+                ref="searchInput" @blur="handleBlur" />
+              <button type="submit" class="search-btn" @click="toggleSearch">
+                <i class="fas fa-search"></i>
+              </button>
+            </form>
+          </div>
 
           <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
             <button type="button">
               <i class="fal fa-sun down"></i>
               <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
             </button>
-            <ul v-show="showDrop" >
+            <ul v-show="showDrop">
               <li>
                 <button type="button">
                   <i class="fal fa-sun down"></i>
@@ -80,16 +69,20 @@
   </header>
   <main>
 
-    <div id="wrap" >
-      <span class="wrap-body">
-        <a class="item" >收藏</a>
-        <a class="item" >歌单</a>
-        <a class="item" >喜欢</a>
-        <a class="item" >收藏</a>
-        <a class="item" >全部歌曲</a>
-        <a class="item" >听歌报告</a>
-      </span>
-      
+    <div id="wrap">
+      <div class="wrap-body">
+        <div class="item-group">
+          <a class="item">收藏</a>
+          <a class="item">喜欢</a>
+        </div>
+        <div class="item-group">
+          <a class="item">合集</a>
+          <a class="item">歌单</a>
+        </div>
+        <a class="item">全部歌曲</a>
+        <a class="item">听歌报告</a>
+      </div>
+
     </div>
   </main>
 
@@ -99,7 +92,7 @@
 <script lang="ts" setup>
 // 确保路径正确，且文件名大小写匹配
 import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
-import Glimmer from './vue/glimmer.vue'; // 引入Glimmer组件
+import Glimmer from './vue/Glimmer.vue'; // 引入Glimmer组件
 
 import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
 
@@ -214,6 +207,15 @@ const headerContains = (element: HTMLElement) => {
 const toggleMenu = () => {
   showDrop.value = !showDrop.value;
 };
+
+
+const downloadSong=()=>{ 
+      // 可选：动态触发下载（如果需要额外逻辑，如检查登录）
+      const link = document.createElement('a');
+      link.href = '/src/song/红色高跟鞋纯享版.mp3'; 
+      link.download = '红色高跟鞋纯享版.mp3'; // 下载后的文件名
+      link.click();
+    };
 
 </script>
 

@@ -8,6 +8,6 @@ body{
     padding:0;
     box-sizing:border-box;
     background-image: url(../img/bg.jpg); 
-    background-size:cover;
+    background-size:contain;
     opacity: 0.8
 }

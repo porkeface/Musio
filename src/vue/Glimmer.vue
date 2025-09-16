@@ -19,11 +19,11 @@ export default {
     },
     color: {
       type: String,
-      default: 'rgba(255, 255, 255, 0.8)', // 默认白色微光
+      default: 'rgba(255, 255, 255, 0.9)', // 默认白色微光
     },
     size: {
       type: Number,
-      default: 4, // 微光点大小（像素）
+      default: 5, // 微光点大小（像素）
     },
     minSpeed: {
       type: Number,
@@ -31,7 +31,7 @@ export default {
     },
     maxSpeed: {
       type: Number,
-      default: 6, // 最大动画时长（秒）
+      default: 8, // 最大动画时长（秒）
     },
     glow: {
       type: Boolean,

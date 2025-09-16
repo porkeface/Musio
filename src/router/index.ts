@@ -16,6 +16,10 @@ const router =createRouter({
             component:Home
         }, 
         {
+            path:'/home',
+            component:Home
+        }, 
+        {
             path:'/home/collection',
             component:SongList
         }, 

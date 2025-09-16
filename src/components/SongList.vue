@@ -63,11 +63,9 @@ export default defineComponent({
   color: #ff6b6b;
 }
 
-sapn{
+div{
   background-color: aqua;
-  margin: 0 auto;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  /* text-align: center; */
+  border-radius: 5px;
 }
 </style>

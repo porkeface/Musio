@@ -67,6 +67,7 @@
       </div>
     </nav>
   </header>
+
   <main>
 
     <div id="wrap">
@@ -76,7 +77,7 @@
           <a class="item">喜欢</a>
         </div>
         <div class="item-group">
-          <a class="item">合集</a>
+          <a class="item"  href="./vue/AudioControlsComponent.vue" target="_blank">合集</a>
           <a class="item">歌单</a>
         </div>
         <a class="item">全部歌曲</a>
@@ -85,7 +86,8 @@
 
     </div>
   </main>
-
+  
+  <AudioControlsComponent :currentSongUrl="'/src/song/红色高跟鞋纯享版.mp3'"  />
 </template>
 
 
@@ -93,6 +95,7 @@
 // 确保路径正确，且文件名大小写匹配
 import Sakura from './vue/Sakura.vue'; // 引入Sakura组件
 import Glimmer from './vue/Glimmer.vue'; // 引入Glimmer组件
+import AudioControlsComponent from './vue/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
 

@@ -6,6 +6,7 @@ template {
   width: auto;
 }
 
+
 header{
   border-radius: 10px;
   position: sticky;
@@ -14,7 +15,6 @@ header{
   padding: 12px 0;
   box-sizing: border-box;
   /* background-color: white; */
-
 }
 
 .header.sticky {
@@ -34,6 +34,7 @@ a {
   justify-content: space-around;
   align-items: center;
   flex-wrap: wrap;
+  row-gap: 5px;
 }
 
 #nav div {
@@ -161,6 +162,9 @@ i{
 
 }
 
+iframe{
+  background-color: blue;
+} 
 #wrap {
   display: flex;
   justify-content: center;
@@ -199,7 +203,11 @@ i{
   box-shadow: 10px;
   text-align: center;
   line-height: 100px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* 添加阴影效果 */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); /* 添加阴影效果 */
   transition: box-shadow 0.3s ease; /* 平滑过渡效果 */
   background-color: rgba(255, 255, 255, 0.4) ; 
 }
+
+/* AudioControlsComponent {
+  margin: 0 auto;
+} */

@@ -28,12 +28,13 @@ export default defineComponent({
 
 <style scoped>
 .song-list {
-  width: 30%;
+  width: 40%;
   margin: 0 auto;
   padding: 20px;
   height: calc(100vh - 200px);
   overflow-y: auto;
-  background-color: #ff6b6b;
+  border-radius: 5px;
+  background-color: rgba(74, 73, 73, 0.4);
 }
 
 .song-item {
@@ -64,8 +65,9 @@ export default defineComponent({
 }
 
 div{
-  background-color: aqua;
+  background-color: rgba(255, 255, 255,0.5);
+  padding: 10px 0;
   /* text-align: center; */
-  border-radius: 5px;
+  border-radius: 10px;
 }
 </style>

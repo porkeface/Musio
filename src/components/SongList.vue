@@ -149,12 +149,6 @@ const handleItemClick = (event: MouseEvent, url: string) => {
 
 
 }
-/* .play-btn:hover, .favorite-btn:hover {
-  color: #ff6b6b;
-}
 
-.favorited {
-  color: #ff6b6b;
-} */
 
 </style>

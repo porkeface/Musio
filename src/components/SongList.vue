@@ -2,7 +2,7 @@
   <main class="song-list">
     <div class="song-item">歌曲列表组件开发中...</div>
     <div v-for="(song, index) in songs" :key="index" class="song-item" @click="playSong(song.url)">
-      <span>{{ song.title }}-{{ song.artist }}</span>
+      <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
       <div class="song-controls">
         <!-- <button  class="play-btn">▶️</button> -->
         <button class="favorite-btn">
@@ -62,19 +62,43 @@ const playSong = (url:string) => {
 
 .song-item{
   display: flex;
+  align-items: center;
   justify-content: space-between;
   background-color: rgba(255, 255, 255,0.5);
-  padding: 10px 0;
+  padding: 10px;
   border-radius: 10px;
+  cursor: pointer;
+
 }
 
+.song-title {
+  white-space: nowrap; /* 防止文本换行 */
+  overflow: hidden; /* 隐藏溢出 */
+  text-overflow: ellipsis; /* 溢出显示省略号（静态时） */
+  width: auto; 
+}
+
+.song-controls{
+  display: flex; /* 使用 flex 布局 */
+  flex-wrap: nowrap; /* 防止换行 */
+}
+
+/* 定义从右往左的滚动动画 */
+/* @keyframes scroll {
+  0% {
+    transform: translateX(100%); 
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+} */
 .song-controls button {
   background: none;
   border: none;
   color:  rgba(255, 255, 255,0.5);
   font-size: 1.2em;
   cursor: pointer;
-  margin-left: 10px;
+  padding: 5px;
 }
 
 /* .play-btn:hover, .favorite-btn:hover {

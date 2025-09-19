@@ -1,9 +1,9 @@
 <template>
   <main class="song-list">
     <div class="song-item">歌曲列表组件开发中...</div>
-    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="playSong(song.url)">
+    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="handleItemClick($event,song.url)">
       <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
-      <div class="song-controls">
+      <div class="controls">
         <!-- <button  class="play-btn">▶️</button> -->
         <button class="favorite-btn">
           <i class="fa-regular fa-heart"></i>
@@ -44,6 +44,14 @@ const playSong = (url:string) => {
   emitter.emit('playSong', songUrl); // 通知播放器播放
 };
 
+// 处理 song-item 点击事件
+const handleItemClick = (event: MouseEvent, url: string) => {
+  const songControls = (event.target as HTMLElement).closest('.controls');
+  // 如果点击目标不在 controls 内，则播放音乐
+  if (!songControls) {
+    playSong(url);
+  }
+};
 </script>
 
 <style scoped>
@@ -78,7 +86,7 @@ const playSong = (url:string) => {
   width: auto; 
 }
 
-.song-controls{
+.controls{
   display: flex; /* 使用 flex 布局 */
   flex-wrap: nowrap; /* 防止换行 */
 }
@@ -92,7 +100,7 @@ const playSong = (url:string) => {
     transform: translateX(-100%);
   }
 } */
-.song-controls button {
+.controls button {
   background: none;
   border: none;
   color:  rgba(255, 255, 255,0.5);

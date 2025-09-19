@@ -4,6 +4,7 @@ import {createRouter,createWebHistory} from 'vue-router'
 
 import Home from '@/components/Home.vue'
 import SongList from '@/components/SongList.vue'
+import Download from '@/components/Download.vue'
 
 //创建路由
 const router =createRouter({
@@ -23,6 +24,10 @@ const router =createRouter({
             path:'/home/collection',
             component:SongList
         }, 
+        {
+            path:'/download',
+            component:Download
+        }
      ]
 })
 

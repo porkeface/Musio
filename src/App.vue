@@ -19,7 +19,7 @@
             <a href="">情绪小曲</a>
           </li>
           <li>
-            <a href="" @click="downloadSong">下载地址</a>
+            <RouterLink to="/download">下载地址</RouterLink>
           </li>
         </ul>
       </div>
@@ -205,13 +205,13 @@ const toggleMenu = () => {
 };
 
 
-const downloadSong=()=>{ 
-      // 可选：动态触发下载（如果需要额外逻辑，如检查登录）
-      const link = document.createElement('a');
-      link.href = '/src/song/红色高跟鞋纯享版.mp3'; 
-      link.download = '红色高跟鞋纯享版.mp3'; // 下载后的文件名
-      link.click();
-    };
+// const downloadSong=()=>{ 
+//       // 可选：动态触发下载（如果需要额外逻辑，如检查登录）
+//       const link = document.createElement('a');
+//       link.href = '/src/song/红色高跟鞋纯享版.mp3'; 
+//       link.download = '红色高跟鞋纯享版.mp3'; // 下载后的文件名
+//       link.click();
+//     };
 
 // 监听 Pinia 的 currentSongUrl 变化
 watch(() => SongsStore.currentSongUrl, (newUrl) => {

@@ -1,33 +1,32 @@
 <template>
   <main class="song-list">
-    <!-- <div v-for="(song, index) in songs" :key="index" class="song-item">
-      <span>{{ song.title }} - {{ song.artist }}</span>
+    <div class="song-item">歌曲列表组件开发中...</div>
+    <div v-for="(song, index) in songs" :key="index" class="song-item">
+      <span>{{ song.title }}-{{ song.artist }}</span>
       <div class="song-controls">
-        <button @click="$emit('play', index)" class="play-btn">▶️</button>
-        <button @click="$emit('toggle-favorite', index)" class="favorite-btn" :class="{ 'favorited': song.isFavorite }">
-          ❤️
-        </button>
+        <!-- <button  class="play-btn">▶️</button> -->
+        <button class="favorite-btn">❤️</button>
       </div>
-    </div> -->
-    
-    <div >歌曲列表组件开发中...</div>
+    </div>
 
   </main>
 </template>
 
-<script>
-import { defineComponent } from 'vue';
+<script lang="ts" setup name="SongList">
 
-export default defineComponent({
-  name: 'SongList',
-  props: {
-    songs: Array,
-  },
-});
+import { useSongsStore } from '@/store/songs';
+
+const songsStore = useSongsStore();
+const songs = songsStore.songs;
+
+
 </script>
 
 <style scoped>
 .song-list {
+  display: flex;
+  flex-direction: column;
+  row-gap: 10px;
   width: 40%;
   margin: 0 auto;
   padding: 20px;
@@ -37,7 +36,7 @@ export default defineComponent({
   background-color: rgba(74, 73, 73, 0.4);
 }
 
-.song-item {
+/* .song-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -62,12 +61,16 @@ export default defineComponent({
 
 .favorited {
   color: #ff6b6b;
-}
-
-div{
+} */
+.song-item{
+  /* padding: 0 10px; */
+  /* margin: 0 10px; */
+  display: flex;
+  justify-content: space-between;
   background-color: rgba(255, 255, 255,0.5);
   padding: 10px 0;
   /* text-align: center; */
   border-radius: 10px;
+  background-color: antiquewhite;
 }
 </style>

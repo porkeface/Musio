@@ -1,12 +1,15 @@
 <template>
   <main class="song-list">
     <div class="song-item">歌曲列表组件开发中...</div>
-    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="playSong(song)">
+    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="playSong(song.url)">
       <span>{{ song.title }}-{{ song.artist }}</span>
       <div class="song-controls">
         <!-- <button  class="play-btn">▶️</button> -->
         <button class="favorite-btn">
           <i class="fa-regular fa-heart"></i>
+        </button>
+        <button class="favorite-btn">
+          <i class="fa-regular fa-plus"></i>
         </button>
       </div>
     </div>
@@ -23,6 +26,7 @@ const songsStore = useSongsStore();
 const songs = songsStore.songs;
 
 
+
 // 模拟歌曲 URL (根据实际情况调整路径)
 const songUrls: Record<string, string> = {
   '红色高跟鞋纯享版': '/src/song/红色高跟鞋纯享版.mp3',
@@ -31,10 +35,11 @@ const songUrls: Record<string, string> = {
 interface song {
   title: string;
   artist: string;
+  url: string; // 假设每首歌有一个唯一的 URL 字段
   // 其他字段根据实际情况添加
 }
-const playSong = (song: song) => {
-  const songUrl = songUrls[song.title] || '/src/song/红色高跟鞋纯享版.mp3'; // 默认URL
+const playSong = (url:string) => {
+  const songUrl = url || '/src/song/红色高跟鞋纯享版.mp3'; // 默认URL
   songsStore.setCurrentSongUrl(songUrl);
   emitter.emit('playSong', songUrl); // 通知播放器播放
 };

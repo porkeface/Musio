@@ -84,8 +84,11 @@ import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
 import SongList from './components/SongList.vue'; // 引入歌曲列表组件
 import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
 
-import { createApp, ref, nextTick, reactive, onMounted, onUnmounted } from 'vue';
+import { createApp, ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
 import { RouterView,RouterLink } from 'vue-router';
+import { useSongsStore } from './store/songs';
+
+const SongsStore = useSongsStore();
 
 
 
@@ -209,6 +212,13 @@ const downloadSong=()=>{
       link.download = '红色高跟鞋纯享版.mp3'; // 下载后的文件名
       link.click();
     };
+
+// 监听 Pinia 的 currentSongUrl 变化
+watch(() => SongsStore.currentSongUrl, (newUrl) => {
+  SongsStore.currentSongUrl = newUrl;
+});
+
+
 
 </script>
 

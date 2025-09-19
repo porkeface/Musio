@@ -6,8 +6,12 @@ import {defineStore} from 'pinia'
 export const useSongsStore = defineStore('songs', {
   state: () => ({
     songs: [
-      { id: 1, title: '红色高跟鞋纯享版', artist: '花儿乐队', url: '/src/song/红色高跟鞋纯享版.mp3' },
-      { id: 2, title: '其实', artist: '陈壹千', url: '/src/song/其实.mp3' },
+      { id: 1, title: '红色高跟鞋爆改版', artist: '宝藏girl栀海', url: '/src/song/宝藏girl栀海-红色高跟鞋爆改版.mp3' },
+      { id: 2, title: '其实', artist: '陈壹千', url: '/src/song/陈壹千-其实.mp3' },
+      { id: 3, title: '唯一', artist: '邓紫棋', url: '/src/song/G_E_M_ 邓紫棋 - 唯一.mp3' },
+      { id: 4, title: '一万次悲伤', artist: '体育老师袁帅', url: '/src/song/体育老师袁帅-一万次悲伤.mp3' },
+      { id: 5, title: 'Viva La Vida', artist: 'David Garrett', url: '/src/song/David Garrett - Viva La Vida.mp3' },
+      { id: 6, title: '第57次取消发送 (加速版)', artist: '菲菲公主（陆绮菲）', url: '/src/song/菲菲公主（陆绮菲） - 第57次取消发送 (加速版).mp3' },
     ] as Array<any>,
     currentSongUrl: '/src/song/红色高跟鞋纯享版.mp3', // 默认播放的歌曲 URL
   }),

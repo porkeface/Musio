@@ -101,7 +101,7 @@ const playSong = (url:string) => {
   padding: 0 5px;
 }
 
-/* 手机端样式（屏幕宽度小于 400px） */
+/* 手机端样式（屏幕宽度小于 px） */
 @media (max-width: 400px) {
   .song-list {
     width: 80%; /* 手机端增加宽度 */

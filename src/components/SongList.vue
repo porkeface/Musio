@@ -5,7 +5,9 @@
       <span>{{ song.title }}-{{ song.artist }}</span>
       <div class="song-controls">
         <!-- <button  class="play-btn">▶️</button> -->
-        <button class="favorite-btn">❤️</button>
+        <button class="favorite-btn">
+          <i class="fa-regular fa-heart"></i>
+        </button>
       </div>
     </div>
 
@@ -26,12 +28,12 @@ const songUrls: Record<string, string> = {
   '红色高跟鞋纯享版': '/src/song/红色高跟鞋纯享版.mp3',
   '其实': '/src/song/其实.mp3', // 确保文件存在
 };
-interface Song {
+interface song {
   title: string;
   artist: string;
   // 其他字段根据实际情况添加
 }
-const playSong = (song: Song) => {
+const playSong = (song: song) => {
   const songUrl = songUrls[song.title] || '/src/song/红色高跟鞋纯享版.mp3'; // 默认URL
   songsStore.setCurrentSongUrl(songUrl);
   emitter.emit('playSong', songUrl); // 通知播放器播放
@@ -53,40 +55,29 @@ const playSong = (song: Song) => {
   background-color: rgba(74, 73, 73, 0.4);
 }
 
-/* .song-item {
+.song-item{
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 15px;
-  background: rgba(255, 255, 255, 0.05);
+  background-color: rgba(255, 255, 255,0.5);
+  padding: 10px 0;
   border-radius: 10px;
-  margin-bottom: 10px;
 }
 
 .song-controls button {
   background: none;
   border: none;
-  color: white;
+  color:  rgba(255, 255, 255,0.5);
   font-size: 1.2em;
   cursor: pointer;
   margin-left: 10px;
 }
 
-.play-btn:hover, .favorite-btn:hover {
+/* .play-btn:hover, .favorite-btn:hover {
   color: #ff6b6b;
 }
 
 .favorited {
   color: #ff6b6b;
 } */
-.song-item{
-  /* padding: 0 10px; */
-  /* margin: 0 10px; */
-  display: flex;
-  justify-content: space-between;
-  background-color: rgba(255, 255, 255,0.5);
-  padding: 10px 0;
-  /* text-align: center; */
-  border-radius: 10px;
-}
+
 </style>

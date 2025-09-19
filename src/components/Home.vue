@@ -1,18 +1,18 @@
 <template>
-        <div id="wrap">
-      <div class="wrap-body">
-        <div class="item-group">
-          <RouterLink to="/home/collection" class="item">收藏</RouterLink>
-          <a class="item">喜欢</a>
-        </div>
-        <div class="item-group">
-          <a class="item" >合集</a>
-          <a class="item">歌单</a>
-        </div>
-        <a class="item">全部歌曲</a>
-        <a class="item">听歌报告</a>
+  <div id="wrap">
+    <div class="wrap-body">
+      <div class="item-group">
+        <RouterLink to="/home/collection" class="item">收藏</RouterLink>
+        <a class="item">喜欢</a>
       </div>
+      <div class="item-group">
+        <a class="item">合集</a>
+        <a class="item">歌单</a>
+      </div>
+      <a class="item">全部歌曲</a>
+      <a class="item">听歌报告</a>
     </div>
+  </div>
 </template>
 
 <script  setup lang="ts"name="Home">
@@ -61,6 +61,7 @@ import { RouterLink } from 'vue-router';
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); /* 添加阴影效果 */
   transition: box-shadow 0.3s ease; /* 平滑过渡效果 */
   background-color: rgba(255, 255, 255, 0.4) ; 
+  cursor: default;
 }
 a{
   text-decoration: none; /* 去掉下划线 */

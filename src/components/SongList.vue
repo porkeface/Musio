@@ -53,7 +53,7 @@ const playSong = (url:string) => {
   row-gap: 10px;
   width: 40%;
   margin: 0 auto;
-  padding: 20px;
+  padding: 15px;
   height: calc(100vh - 200px);
   overflow-y: auto;
   border-radius: 5px;
@@ -98,9 +98,18 @@ const playSong = (url:string) => {
   color:  rgba(255, 255, 255,0.5);
   font-size: 1.2em;
   cursor: pointer;
-  padding: 5px;
+  padding: 0 5px;
 }
 
+/* 手机端样式（屏幕宽度小于 400px） */
+@media (max-width: 400px) {
+  .song-list {
+    width: 80%; /* 手机端增加宽度 */
+    padding: 10px; /* 减少内边距 */
+  }
+
+
+}
 /* .play-btn:hover, .favorite-btn:hover {
   color: #ff6b6b;
 }

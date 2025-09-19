@@ -66,6 +66,37 @@ const handleItemClick = (event: MouseEvent, url: string) => {
   overflow-y: auto;
   border-radius: 5px;
   background-color: rgba(74, 73, 73, 0.4);
+
+  /* 定义滚动条颜色变量 */
+  --scrollbar-track-color: #f1f1f1;
+  --scrollbar-thumb-color: #888;
+  --scrollbar-thumb-hover: #555;
+
+  
+}
+.song-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.song-list::-webkit-scrollbar-track {
+  background: var(--scrollbar-track-color);
+  border-radius: 4px;
+}
+
+.song-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-color);
+  border-radius: 4px;
+}
+
+.song-list::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* 暗色主题样式 */
+.dark-scroll {
+  --scrollbar-track-color: #333;
+  --scrollbar-thumb-color: #bbb;
+  --scrollbar-thumb-hover: #ddd;
 }
 
 .song-item{

@@ -16,7 +16,7 @@
             </RouterLink>
           </li>
           <li>
-            <a href="">情绪小曲</a>
+            <RouterLink to="/search">情绪小曲</RouterLink>
           </li>
           <li>
             <RouterLink to="/download">下载地址</RouterLink>
@@ -84,7 +84,7 @@ import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
 import SongList from './components/SongList.vue'; // 引入歌曲列表组件
 import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
 
-import { createApp, ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
+import {ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
 import { RouterView,RouterLink } from 'vue-router';
 import { useSongsStore } from './store/songs';
 

@@ -4,7 +4,6 @@
     <div v-for="(song, index) in songs" :key="index" class="song-item" @click="handleItemClick($event,song.url)">
       <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
       <div class="controls">
-        <!-- <button  class="play-btn">▶️</button> -->
         <button class="favorite-btn">
             <i class="fa-regular fa-arrow-down" @click="downloadSong(song.url)"></i>
         </button>
@@ -17,7 +16,6 @@
 
 import { useSongsStore } from '@/store/songs';
 import emitter from '@/utils/emitter';
-import { h } from 'vue';
 
 const songsStore = useSongsStore();
 const songs = songsStore.songs;
@@ -43,10 +41,6 @@ const downloadSong = (url:string) => {
   link.download = url.split('/').pop() || 'downloaded_song.mp3'; // 提取文件名  
   link.click();
 }
-
-// emitter.on('downloadSong', (event: unknown) => {
-//   downloadSong(event as string); // 显式类型断言);
-//  })
 
 </script>
 
@@ -119,15 +113,6 @@ const downloadSong = (url:string) => {
   flex-wrap: nowrap; /* 防止换行 */
 }
 
-/* 定义从右往左的滚动动画 */
-/* @keyframes scroll {
-  0% {
-    transform: translateX(100%); 
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-} */
 .controls button {
   background: none;
   border: none;
@@ -146,12 +131,5 @@ const downloadSong = (url:string) => {
 
 
 }
-/* .play-btn:hover, .favorite-btn:hover {
-  color: #ff6b6b;
-}
-
-.favorited {
-  color: #ff6b6b;
-} */
 
 </style>

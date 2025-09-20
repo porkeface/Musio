@@ -3,14 +3,14 @@
     <div class="wrap-body">
       <div class="item-group">
         <RouterLink to="/home/collection" class="item">收藏</RouterLink>
-        <a class="item">喜欢</a>
+        <RouterLink to="/home/lovesong" class="item">喜欢</RouterLink>
       </div>
       <div class="item-group">
-        <a class="item">合集</a>
-        <a class="item">歌单</a>
+        <RouterLink to="/home/album" class="item">合集</RouterLink>
+        <RouterLink to="/home/songlist" class="item">歌单</RouterLink>
       </div>
-      <a class="item">全部歌曲</a>
-      <a class="item">听歌报告</a>
+      <RouterLink to="/home/allSong" class="item">全部歌曲</RouterLink>
+      <RouterLink to="/home/report" class="item">听歌报告</RouterLink>
     </div>
   </div>
 </template>
@@ -32,10 +32,9 @@ import { RouterLink } from 'vue-router';
 }
 
 .wrap-body {
-  width: 100%;
+  flex: auto;
   display: flex;
   flex-direction: column;
-  flex-wrap: wrap;/* 允许换行 */
   justify-content: center;
   align-items: center;
   gap: 10px;
@@ -61,10 +60,13 @@ import { RouterLink } from 'vue-router';
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); /* 添加阴影效果 */
   transition: box-shadow 0.3s ease; /* 平滑过渡效果 */
   background-color: rgba(255, 255, 255, 0.4) ; 
-  cursor: default;
 }
 a{
   text-decoration: none; /* 去掉下划线 */
   color: black; /* 链接颜色 */
 }
+a:hover {
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
+    background-color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
+} 
 </style>

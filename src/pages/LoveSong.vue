@@ -17,7 +17,7 @@
   </main>
 </template>
 
-<script lang="ts" setup name="SongList">
+<script lang="ts" setup name="LoveSong">
 
 import { useSongsStore } from '@/store/songs';
 import emitter from '@/utils/emitter';
@@ -109,7 +109,10 @@ const handleItemClick = (event: MouseEvent, url: string) => {
   cursor: pointer;
 
 }
-
+.song-item:hover {
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
+    background-color: rgba(115, 169, 207, 0.6); /* 鼠标悬停时的背景颜色 */
+} 
 .song-title {
   white-space: nowrap; /* 防止文本换行 */
   overflow: hidden; /* 隐藏溢出 */

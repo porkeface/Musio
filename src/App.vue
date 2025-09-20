@@ -81,7 +81,7 @@
 import Home from './components/Home.vue'; // 引入Main组件
 import Sakura from './components/Sakura.vue'; // 引入Sakura组件
 import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
-import SongList from './components/SongList.vue'; // 引入歌曲列表组件
+import SongList from './pages/SongList.vue'; // 引入歌曲列表组件
 import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import {ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';

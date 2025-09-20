@@ -2,10 +2,15 @@
 
 import {createRouter,createWebHistory} from 'vue-router'
 
-import Home from '@/components/Home.vue'
-import SongList from '@/components/SongList.vue'
-import Download from '@/components/Download.vue'
+import Download from '@/pages/Download.vue'
 import Search from '@/components/Search.vue'
+import Home from '@/pages/Home.vue'
+import SongList from '@/pages/SongList.vue'
+import AllSong from '@/pages/AllSong.vue'
+import Collection from '@/pages/Collection.vue'
+import LoveSong from '@/pages/LoveSong.vue'
+import Album from '@/pages/Album.vue'
+
 
 //创建路由
 const router =createRouter({
@@ -26,12 +31,28 @@ const router =createRouter({
             component:Download
         },
         {
-            path:'/home/collection',
+            path:'/home/songlist',
             component:SongList
         }, 
         {
             path:'/search',
             component:Search
+        },
+        {
+            path:'/home/allsong',
+            component:AllSong
+        },
+        {
+            path:'/home/lovesong',
+            component:LoveSong
+        },
+        {
+            path:'/home/collection',
+            component:Collection
+        },
+        {
+            path:'/home/album',
+            component:Album
         }
     
      ]

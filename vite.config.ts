@@ -25,8 +25,9 @@ server: {
     
     // 添加 信任主机 允许访问
     allowedHosts: [
-      'db4f0f319b38.ngrok-free.app', 
+      '7bf4ff740637.ngrok-free.app', 
       'localhost', // 通常本地开发也需要
     ],
   },
+   base: process.env.NODE_ENV === 'production' ? '/myWebsite/' : '/',
 })

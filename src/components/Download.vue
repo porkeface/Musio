@@ -123,13 +123,13 @@ const downloadSong = (url:string) => {
 }
 
 /* 手机端样式（屏幕宽度小于 px） */
-@media (max-width: 400px) {
+@media (orientation: portrait) {
+
   .song-list {
     width: 80%; /* 手机端增加宽度 */
+    height: 60vh; /* 这里用视高vh比较有效 */
     padding: 10px; /* 减少内边距 */
   }
 
-
 }
-
 </style>

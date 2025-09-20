@@ -141,9 +141,16 @@ const handleItemClick = (event: MouseEvent, url: string) => {
 }
 
 /* 手机端样式（屏幕宽度小于 px） */
-@media (max-width: 400px) {
+/*
+  orientation: portrait：表示屏幕宽度 ≤ 高度（竖屏模式）。适用于手机竖持或平板竖屏。
+  orientation: landscape：表示屏幕宽度 > 高度（横屏模式）。适用于手机横持或平板横屏。
+  max-width: 400px：表示屏幕宽度小于等于 400 像素。适用于小屏幕设备。
+
+*/
+@media (orientation: portrait) {
   .song-list {
     width: 80%; /* 手机端增加宽度 */
+    height: 60vh; /* 这里用视高vh比较有效 */
     padding: 10px; /* 减少内边距 */
   }
 

@@ -21,6 +21,12 @@ server: {
     host: true,      // 监听所有地址
     port: 3005,      // 端口号
     open: false,     // 是否自动打开浏览器
-    strictPort: true // 端口被占用时直接退出
+    strictPort: true, // 端口被占用时直接退出
+    
+    // 添加 信任主机 允许访问
+    allowedHosts: [
+      'db4f0f319b38.ngrok-free.app', 
+      'localhost', // 通常本地开发也需要
+    ],
   },
 })

@@ -151,5 +151,14 @@ a:hover {
     background-color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
 } 
 
+@media (orientation: portrait) {
+.control{
+  gap: 0px;
+  margin-right:0px; ;
+}
+}
+span{
+  margin-left: 5px;
+}
 
 </style>

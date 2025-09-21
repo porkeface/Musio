@@ -38,15 +38,14 @@
           </div>
 
           <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
-            <button type="button">
+            <button id="mode-control" type="button">
               <i class="fal fa-sun down"></i>
-              <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
             </button>
             <ul v-show="showDrop">
               <li>
-                <button type="button">
+                <button type="button" >
                   <i class="fal fa-sun down"></i>
-                  <span>Light</span>
+                  <span >Light</span>
                 </button>
               </li>
               <li>
@@ -95,7 +94,7 @@ const SongsStore = useSongsStore();
 const rea = ref(0)
 
 const showSearch = ref(false)
-const showDrop = ref(false)
+const showDrop = ref(true)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
 

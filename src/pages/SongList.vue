@@ -13,20 +13,50 @@
           </button>
         </div>
       </div>
-      <div class="item-group">
-        <RouterLink to="/home/collection" class="item">歌单1</RouterLink>
-        <RouterLink to="/home/lovesong" class="item">歌单2</RouterLink>
-      </div>
-      <div class="item-group">
-        <RouterLink to="/home/album" class="item">歌单3</RouterLink>
-        <RouterLink to="/home/songlist" class="item">歌单4</RouterLink>
+<div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
+        <RouterLink
+          v-for="(songlist, idx) in group"
+          :key="idx"
+          :to="songlist.to"
+          class="item"
+        >
+          {{ songlist.name }}
+        </RouterLink>
       </div>
     </div>
   </div>
 </template>
 
 <script  setup lang="ts"name="Home">
-import { RouterLink } from 'vue-router';
+import { RouterLink} from 'vue-router';
+import { ref, computed } from 'vue';
+
+
+// 歌单数据
+const songlists = ref([
+  { name: '歌单1', to: '/home/collection' },
+  { name: '歌单2', to: '/home/lovesong' },
+
+]);
+
+// 将歌单分组，每组最多两个
+const songlistGroups = computed(() => {
+  const groups = [];
+  for (let i = 0; i < songlists.value.length; i += 2) {
+    groups.push(songlists.value.slice(i, i + 2));
+  }
+  return groups;
+});
+
+// 创建新歌单
+const createSonglist = () => {
+  const newSonglistCount = songlists.value.length + 1;
+  const newSonglist = {
+    name: `歌单${newSonglistCount}`,
+    to: `/home/songlist${newSonglistCount}`,
+  };
+  songlists.value.push(newSonglist);
+};
 </script>
 
 <style scoped>
@@ -78,8 +108,9 @@ span{
   /* background-color: blue; */
 }
 i:hover {
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
-    color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
+  border-radius: 3px;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
+  color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
 } 
 
 button{

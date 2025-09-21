@@ -27,7 +27,9 @@ a {
   text-decoration: none;
   color: white;
 }
-
+a:hover {
+    color: rgb(40, 133, 199); 
+} 
 #nav {
   min-height: 3vh;
   display: flex;
@@ -74,7 +76,10 @@ a {
 #nav-cat ul li:first-child {
   border: 1px solid rgb(255, 255, 255);
 }
+#nav-cat ul li:first-child:hover {
+    border: 1px solid rgb(40, 133, 199); 
 
+}
 #nav-right {
   display: flex;
   height: 100%;
@@ -87,6 +92,10 @@ a {
   padding: 0 5px;
 }
 
+#search :hover :hover {
+    color: rgb(40, 133, 199); 
+
+}
 
 form { 
   display: flex;
@@ -133,7 +142,6 @@ form {
   display: flex;
   gap: 5px;
   align-items: center;
-
 }
 
 #dropdown ul {
@@ -146,16 +154,23 @@ form {
   border-radius: 5px;
   border: 2px solid #ccc;
 }
-  
+#mode-control :hover {
+    color: rgb(40, 133, 199); 
+}
 
 #dropdown ul li {
   list-style-type: none;
   color: white;
 }
+#dropdown ul li  :hover{
+    background-color: rgba(40, 133, 199, 0.3); 
+    border-radius: 5px;
 
+}
 i{
   color: white;
 }
+
 
 #dropdown ul span {
   color: #ffffff;
@@ -165,13 +180,4 @@ i{
 main{
   margin: 0 auto;
   padding: 10px 0;
-  /* display: flex;
-  margin: 0 auto;
-  padding: 10px;
-  border-radius: 5px;
-  background-color: rgba(255, 1, 1, 0.4);  */
 }
-
-/* AudioControlsComponent {
-  margin: 0 auto;
-} */

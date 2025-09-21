@@ -4,17 +4,22 @@
       <div class="top-bar">
         <span>属于你の歌单</span>
         <div class="control">
-          <i class="fa-regular fa-plus"></i>
-          <i class="fa-solid fa-right-from-bracket"></i>
+          <button @click="createSonglist()">
+                     <i class="fa-regular fa-plus"></i>
+          </button>
+ 
+          <button>
+                    <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
         </div>
       </div>
       <div class="item-group">
-        <RouterLink to="/home/collection" class="item">收藏</RouterLink>
-        <RouterLink to="/home/lovesong" class="item">喜欢</RouterLink>
+        <RouterLink to="/home/collection" class="item">歌单1</RouterLink>
+        <RouterLink to="/home/lovesong" class="item">歌单2</RouterLink>
       </div>
       <div class="item-group">
-        <RouterLink to="/home/album" class="item">合集</RouterLink>
-        <RouterLink to="/home/songlist" class="item">歌单</RouterLink>
+        <RouterLink to="/home/album" class="item">歌单3</RouterLink>
+        <RouterLink to="/home/songlist" class="item">歌单4</RouterLink>
       </div>
     </div>
   </div>
@@ -49,7 +54,39 @@ import { RouterLink } from 'vue-router';
   border-radius: 5px;
   background-color: rgba(127, 133, 127, 0.4); /* 半透明背景 */
 }
+.top-bar{
+  display: flex;
+  width: 100%;
+  align-items: center;
+  /* background-color: red; */
+}
+span{
+  font-size: 20px;
+  color: white;
+  margin-left: 10px;
+  /* background-color: blue; */
 
+}
+.control{
+  display: flex;
+  margin-left: auto;   /* 靠右 */
+  gap: 15px;
+  padding: 5px;
+  margin-right:20px; ;
+  font-size: 20px;
+  cursor: pointer;
+  /* background-color: blue; */
+}
+i:hover {
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
+    color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
+} 
+
+button{
+  background: none;
+  border: none;
+  color: white;
+}
 .item-group{
   width: 100% ;
   display: flex;
@@ -77,29 +114,5 @@ a:hover {
     background-color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
 } 
 
-.top-bar{
-  display: flex;
-  width: 100%;
-  align-items: center;
-  /* background-color: red; */
-}
-span{
-  font-size: 20px;
-  color: white;
-  margin-left: 10px;
-  /* background-color: blue; */
 
-}
-.control{
-  display: flex;
-  /* 靠右 */
-  margin-left: auto; 
-  gap: 15px;
-  padding: 5px;
-  margin-right:20px; ;
-  font-size: 20px;
-  color: white;
-  cursor: pointer;
-  /* background-color: blue; */
-}
 </style>

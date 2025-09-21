@@ -5,24 +5,24 @@
         <span>属于你の歌单</span>
         <div class="control">
           <button @click="createSonglist()">
-                     <i class="fa-regular fa-plus"></i>
+            <i class="fa-regular fa-plus"></i>
           </button>
- 
+
           <button>
-                    <i class="fa-solid fa-right-from-bracket"></i>
+            <i class="fa-solid fa-right-from-bracket"></i>
           </button>
         </div>
       </div>
-<div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
-        <RouterLink
-          v-for="(songlist, idx) in group"
-          :key="idx"
-          :to="songlist.to"
-          class="item"
+      <div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
+        <RouterLink v-for="(songlist, idx) in group" 
+        :key="idx" 
+        :to="songlist.to" 
+        class="item"
         >
           {{ songlist.name }}
         </RouterLink>
       </div>
+      <SonglistModal v-model:isOpen="showModal" @confirm="addSonglist" />
     </div>
   </div>
 </template>
@@ -30,8 +30,10 @@
 <script  setup lang="ts"name="Home">
 import { RouterLink} from 'vue-router';
 import { ref, computed } from 'vue';
+import SonglistModal from '@/components/SongListModal.vue';
 
 
+const showModal = ref(false);
 // 歌单数据
 const songlists = ref([
   { name: '歌单1', to: '/home/collection' },
@@ -50,10 +52,14 @@ const songlistGroups = computed(() => {
 
 // 创建新歌单
 const createSonglist = () => {
-  const newSonglistCount = songlists.value.length + 1;
+  showModal.value = true;
+};
+
+const addSonglist = (name: string) => {
+  const sanitizedName = name.trim().replace(/\s+/g, '-'); // 替换空格为连字符
   const newSonglist = {
-    name: `歌单${newSonglistCount}`,
-    to: `/home/songlist${newSonglistCount}`,
+    name: name,
+    to: `/home/${sanitizedName.toLowerCase()}`,
   };
   songlists.value.push(newSonglist);
 };

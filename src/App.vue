@@ -16,7 +16,7 @@
             </RouterLink>
           </li>
           <li>
-            <RouterLink to="/search">情绪小曲</RouterLink>
+            <RouterLink to="/songlistmodal">情绪小曲</RouterLink>
           </li>
           <li>
             <RouterLink to="/download">下载地址</RouterLink>

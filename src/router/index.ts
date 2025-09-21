@@ -10,6 +10,7 @@ import AllSong from '@/pages/AllSong.vue'
 import Collection from '@/pages/Collection.vue'
 import LoveSong from '@/pages/LoveSong.vue'
 import Album from '@/pages/Album.vue'
+import SongListModal from '@/components/SongListModal.vue'
 
 
 //创建路由
@@ -53,6 +54,10 @@ const router =createRouter({
         {
             path:'/home/album',
             component:Album
+        },
+        {
+            path:'/songlistmodal',
+            component:SongListModal
         }
     
      ]

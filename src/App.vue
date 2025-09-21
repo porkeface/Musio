@@ -16,7 +16,7 @@
             </RouterLink>
           </li>
           <li>
-            <RouterLink to="/songlistmodal">情绪小曲</RouterLink>
+            <RouterLink to="/search">情绪小曲</RouterLink>
           </li>
           <li>
             <RouterLink to="/download">下载地址</RouterLink>
@@ -40,12 +40,13 @@
           <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
             <button id="mode-control" type="button">
               <i class="fal fa-sun down"></i>
+              <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
             </button>
             <ul v-show="showDrop">
               <li>
-                <button type="button" >
+                <button type="button">
                   <i class="fal fa-sun down"></i>
-                  <span >Light</span>
+                  <span>Light</span>
                 </button>
               </li>
               <li>
@@ -80,7 +81,7 @@
 import Home from './components/Home.vue'; // 引入Main组件
 import Sakura from './components/Sakura.vue'; // 引入Sakura组件
 import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
-import SongList from './pages/SongList.vue'; // 引入歌曲列表组件
+import SongList from './components/SongList.vue'; // 引入歌曲列表组件
 import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import {ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
@@ -94,7 +95,7 @@ const SongsStore = useSongsStore();
 const rea = ref(0)
 
 const showSearch = ref(false)
-const showDrop = ref(true)
+const showDrop = ref(false)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null); // 输入框引用
 

@@ -137,7 +137,7 @@ const uploadAll = async () => {
     formData.append('musicFile', item.file);
 
     try {
-      const response = await fetch('D:/code Project/myWebsite/src/song', {
+      const response = await fetch('http://localhost:3000/api/admin/music/upload', {
         method: 'POST',
         body: formData,
       });

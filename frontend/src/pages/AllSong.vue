@@ -21,9 +21,14 @@
 
 import { useSongsStore } from '@/store/songs';
 import emitter from '@/utils/emitter';
+import { onMounted, computed } from 'vue';
 
 const songsStore = useSongsStore();
-const songs = songsStore.songs;
+const songs = computed(() => songsStore.songs);
+
+onMounted(() => {
+  songsStore.fetchSongs();
+});
 
 
 

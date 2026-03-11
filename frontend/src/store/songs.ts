@@ -40,5 +40,19 @@ export const useSongsStore = defineStore('songs', {
     setCurrentSongUrl(url: string) {
       this.currentSongUrl = url;
     },
+    async fetchSongs() {
+      try {
+        const response = await fetch('http://localhost:3000/api/music/list');
+        if (!response.ok) throw new Error('获取音乐列表失败');
+        const data = await response.json();
+        // 处理 URL，添加后端基础路径
+        this.songs = data.map((song: any) => ({
+          ...song,
+          url: `http://localhost:3000${song.url}`
+        }));
+      } catch (error) {
+        console.error('fetchSongs error:', error);
+      }
+    }
   },
 });

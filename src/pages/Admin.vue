@@ -1,309 +1,180 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50">
-    <div class="container mx-auto p-6">
-      <!-- 标题 -->
-      <div class="mb-8">
-        <h1 class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-blue-600">
-          🎵 音乐管理后台
-        </h1>
-        <p class="text-gray-600 mt-2">上传和管理你的音乐收藏</p>
+  <div class="music-admin-container">
+    <h2>🎵 音乐文件管理界面</h2>
+
+    <form @submit.prevent="submitMusic" class="upload-form">
+      <div class="form-group">
+        <label for="title">歌曲名称 (Title):</label>
+        <input id="title" v-model="musicData.title" type="text" placeholder="例如：夜曲" required />
       </div>
 
-      <!-- 上传卡片 -->
-      <div class="bg-white rounded-2xl shadow-xl p-6 mb-8">
-        <h2 class="text-2xl font-semibold mb-6 flex items-center gap-2">
-          <span class="w-1 h-6 bg-gradient-to-b from-purple-600 to-blue-600 rounded-full"></span>
-          上传新歌曲
-        </h2>
-
-        <form @submit.prevent="handleUpload" class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">歌曲名 *</label>
-              <input 
-                v-model="form.name" 
-                type="text" 
-                required
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder="例如：稻香"
-              >
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">歌手 *</label>
-              <input 
-                v-model="form.artist" 
-                type="text" 
-                required
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder="例如：周杰伦"
-              >
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">专辑</label>
-              <input 
-                v-model="form.album" 
-                type="text"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder="例如：魔杰座"
-              >
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">时长（秒）</label>
-              <input 
-                v-model="form.duration" 
-                type="number"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                placeholder="240"
-              >
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">MP3 文件 *</label>
-            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-purple-500 transition-colors">
-              <input 
-                ref="fileInput"
-                type="file" 
-                accept=".mp3" 
-                @change="handleFileChange"
-                class="hidden"
-              >
-              <button 
-                type="button"
-                @click="triggerFileInput"
-                class="text-purple-600 hover:text-purple-700"
-              >
-                <span v-if="!form.file">📁 点击选择 MP3 文件</span>
-                <span v-else class="text-green-600">✅ 已选择: {{ form.file.name }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end">
-            <button 
-              type="submit"
-              :disabled="uploading"
-              class="px-6 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg hover:from-purple-700 hover:to-blue-700 transition-all disabled:opacity-50 flex items-center gap-2"
-            >
-              <span v-if="uploading" class="animate-spin">⏳</span>
-              {{ uploading ? '上传中...' : '✨ 上传歌曲' }}
-            </button>
-          </div>
-
-          <div v-if="message" :class="['p-4 rounded-lg', messageType === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700']">
-            {{ message }}
-          </div>
-        </form>
+      <div class="form-group">
+        <label for="artist">歌手 (Artist):</label>
+        <input id="artist" v-model="musicData.artist" type="text" placeholder="例如：周杰伦" required />
       </div>
 
-      <!-- 歌曲列表 -->
-      <div class="bg-white rounded-2xl shadow-xl p-6">
-        <h2 class="text-2xl font-semibold mb-6 flex items-center gap-2">
-          <span class="w-1 h-6 bg-gradient-to-b from-purple-600 to-blue-600 rounded-full"></span>
-          音乐列表
-        </h2>
-
-        <!-- 加载状态 -->
-        <div v-if="loading" class="text-center py-12">
-          <div class="inline-block animate-spin text-3xl mb-4">⏳</div>
-          <p class="text-gray-500">加载中...</p>
-        </div>
-
-        <!-- 空状态 -->
-        <div v-else-if="songs.length === 0" class="text-center py-12 text-gray-500">
-          <div class="text-6xl mb-4">🎵</div>
-          <p>还没有歌曲，去上传一首吧！</p>
-        </div>
-
-        <!-- 歌曲列表 -->
-        <div v-else class="space-y-4">
-          <div 
-            v-for="song in songs" 
-            :key="song.id"
-            class="group bg-gray-50 rounded-lg p-4 hover:shadow-md transition-shadow"
-          >
-            <div class="flex items-center gap-4">
-              <!-- 封面占位 -->
-              <div class="w-12 h-12 bg-gradient-to-br from-purple-400 to-blue-400 rounded-lg flex items-center justify-center text-white text-2xl">
-                🎵
-              </div>
-
-              <!-- 歌曲信息 -->
-              <div class="flex-1">
-                <div class="flex items-center gap-2">
-                  <h3 class="font-semibold text-lg">{{ song.name }}</h3>
-                  <span class="text-sm text-gray-500">- {{ song.artist }}</span>
-                  <span v-if="song.album" class="text-xs bg-gray-200 px-2 py-1 rounded-full">
-                    {{ song.album }}
-                  </span>
-                </div>
-                <div class="text-sm text-gray-500">
-                  上传于: {{ formatDate(song.create_time) }}
-                  <span v-if="song.duration" class="ml-2">⏱️ {{ formatDuration(song.duration) }}</span>
-                </div>
-              </div>
-
-              <!-- 播放器 -->
-              <audio 
-                :src="`http://localhost:3000${song.file_path}`" 
-                controls 
-                class="w-64 h-10"
-              ></audio>
-
-              <!-- 删除按钮 -->
-              <button 
-                @click="deleteSong(song.id)"
-                class="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
-                title="删除"
-              >
-                🗑️
-              </button>
-            </div>
-          </div>
-        </div>
+      <div class="form-group">
+        <label for="album">专辑 (Album):</label>
+        <input id="album" v-model="musicData.album" type="text" placeholder="可选填" />
       </div>
+
+      <div class="form-group">
+        <label for="file">上传音乐文件:</label>
+        <input id="file" type="file" accept="audio/*" @change="handleFileChange" required />
+      </div>
+
+      <button type="submit" :disabled="isUploading" class="submit-btn">
+        {{ isUploading ? '正在上传及保存...' : '确认上传' }}
+      </button>
+    </form>
+
+    <div v-if="uploadStatus" :class="['status-message', uploadStatus.type]">
+      {{ uploadStatus.message }}
     </div>
   </div>
 </template>
 
-<script setup lang="ts" name="Admin">
-import { ref, reactive, onMounted } from 'vue'
-import axios from 'axios'
-import type { Song, UploadForm } from '../hooks/song'
+<script setup lang="ts">
+import { ref, reactive } from 'vue';
 
-// ============ 类型定义 ============
-const API_BASE = 'http://localhost:3000'
+// 1. 定义 TypeScript 接口，规范音乐数据结构
+interface MusicForm {
+  title: string;
+  artist: string;
+  album: string;
+  file: File | null;
+}
 
-// ============ 响应式数据 ============
-const form = reactive<UploadForm>({
-  name: '',
+// 2. 使用 reactive 管理表单的文本和文件数据
+const musicData = reactive<MusicForm>({
+  title: '',
   artist: '',
   album: '',
-  duration: '',
   file: null
-})
+});
 
-const songs = ref<Song[]>([])
-const loading = ref<boolean>(false)
-const uploading = ref<boolean>(false)
-const message = ref<string>('')
-const messageType = ref<'success' | 'error'>('success')
-const fileInput = ref<HTMLInputElement | null>(null)
+// UI 状态管理
+const isUploading = ref(false);
+const uploadStatus = ref<{ type: 'success' | 'error'; message: string } | null>(null);
 
-// ============ 方法 ============
-// 加载歌曲列表
-const loadSongs = async (): Promise<void> => {
-  loading.value = true
+// 3. 处理文件选择事件
+const handleFileChange = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  if (target.files && target.files.length > 0) {
+    musicData.file = target.files[0];
+  }
+};
+
+// 4. 提交表单核心逻辑
+const submitMusic = async () => {
+  if (!musicData.file) {
+    uploadStatus.value = { type: 'error', message: '请先选择一个音乐文件！' };
+    return;
+  }
+
+  isUploading.value = true;
+  uploadStatus.value = null;
+
+  // 使用 FormData 打包文本数据和二进制文件
+  const formData = new FormData();
+  formData.append('title', musicData.title);
+  formData.append('artist', musicData.artist);
+  formData.append('album', musicData.album);
+  formData.append('musicFile', musicData.file); // 将文件对象附加到表单中
+
   try {
-    const res = await axios.get<Song[]>(`${API_BASE}/api/songs`)
-    songs.value = res.data
-  } catch (error) {
-    if (error instanceof Error) {
-      showMessage('加载失败：' + error.message, 'error')
+    // 替换为你的真实后端 API 地址
+    const response = await fetch('/api/admin/music/upload', {
+      method: 'POST',
+      body: formData, 
+      // 💡 注意：使用 FormData 时，千万不要手动设置 'Content-Type': 'multipart/form-data'
+      // 浏览器会自动识别并设置正确的 boundary 参数
+    });
+
+    if (!response.ok) {
+      throw new Error('网络响应错误');
     }
-  } finally {
-    loading.value = false
-  }
-}
 
-// 触发文件选择
-const triggerFileInput = (): void => {
-  fileInput.value?.click()
-}
-
-// 处理文件选择
-const handleFileChange = (e: Event): void => {
-  const target = e.target as HTMLInputElement
-  const file = target.files?.[0]
-  if (file) {
-    form.file = file
-  }
-}
-
-// 处理上传
-const handleUpload = async (): Promise<void> => {
-  if (!form.file) {
-    showMessage('请选择MP3文件', 'error')
-    return
-  }
-
-  uploading.value = true
-  const formData = new FormData()
-  formData.append('name', form.name)
-  formData.append('artist', form.artist)
-  formData.append('album', form.album)
-  formData.append('duration', form.duration)
-  formData.append('music', form.file)
-
-  try {
-    await axios.post(`${API_BASE}/api/upload`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
+    const result = await response.json();
+    uploadStatus.value = { type: 'success', message: '🎉 音乐上传并入库成功！' };
     
-    showMessage('上传成功！', 'success')
-    // 重置表单
-    form.name = ''
-    form.artist = ''
-    form.album = ''
-    form.duration = ''
-    form.file = null
-    if (fileInput.value) {
-      fileInput.value.value = ''
-    }
-    await loadSongs()
+    // 成功后清空表单
+    resetForm();
+
   } catch (error) {
-    if (error instanceof Error) {
-      showMessage('上传失败：' + error.message, 'error')
-    }
+    console.error('上传出错:', error);
+    uploadStatus.value = { type: 'error', message: '❌ 上传失败，请检查网络或后端服务。' };
   } finally {
-    uploading.value = false
+    isUploading.value = false;
   }
-}
+};
 
-// 删除歌曲
-const deleteSong = async (id: number): Promise<void> => {
-  if (!confirm('确定要删除这首歌吗？')) return
+// 5. 重置表单的辅助函数
+const resetForm = () => {
+  musicData.title = '';
+  musicData.artist = '';
+  musicData.album = '';
+  musicData.file = null;
   
-  try {
-    await axios.delete(`${API_BASE}/api/songs/${id}`)
-    showMessage('删除成功', 'success')
-    await loadSongs()
-  } catch (error) {
-    if (error instanceof Error) {
-      showMessage('删除失败：' + error.message, 'error')
-    }
+  // 对于 <input type="file">，不能直接通过 v-model 清空，需要操作 DOM 或使用 ref
+  const fileInput = document.getElementById('file') as HTMLInputElement;
+  if (fileInput) {
+    fileInput.value = '';
   }
-}
-
-// 显示消息
-const showMessage = (msg: string, type: 'success' | 'error'): void => {
-  message.value = msg
-  messageType.value = type
-  setTimeout(() => {
-    message.value = ''
-  }, 3000)
-}
-
-// 格式化日期
-const formatDate = (dateStr: string): string => {
-  if (!dateStr) return '未知'
-  const date = new Date(dateStr)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-// 格式化时长
-const formatDuration = (seconds: number): string => {
-  if (!seconds) return ''
-  const mins = Math.floor(seconds / 60)
-  const secs = seconds % 60
-  return `${mins}:${String(secs).padStart(2, '0')}`
-}
-
-// ============ 生命周期 ============
-onMounted(() => {
-  loadSongs()
-})
+};
 </script>
+
+<style scoped>
+/* 简单的样式美化，你可以根据你的项目风格 (如 Tailwind, Element Plus) 自行替换 */
+.music-admin-container {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.form-group {
+  margin-bottom: 15px;
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+input[type="text"] {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 10px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.submit-btn:disabled {
+  background-color: #9e9e9e;
+  cursor: not-allowed;
+}
+
+.status-message {
+  margin-top: 15px;
+  padding: 10px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.status-message.success { background-color: #d4edda; color: #155724; }
+.status-message.error { background-color: #f8d7da; color: #721c24; }
+</style>

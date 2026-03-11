@@ -5,6 +5,7 @@ import {createRouter,createWebHistory} from 'vue-router'
 import Download from '@/pages/Download.vue'
 import Search from '@/components/Search.vue'
 import Home from '@/pages/Home.vue'
+import Admin from '@/pages/Admin.vue'
 import SongList from '@/pages/SongList.vue'
 import AllSong from '@/pages/AllSong.vue'
 import Collection from '@/pages/Collection.vue'
@@ -22,6 +23,10 @@ const router =createRouter({
         {
             path:'/',
             component:Home
+        }, 
+        {
+            path:'/admin',
+            component:Admin
         }, 
         {
             path:'/home',

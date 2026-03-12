@@ -49,108 +49,139 @@
 </template>
 
 <script setup lang="ts" name="Admin">
+// 引入 Vue 3 的核心功能 ref，用于创建响应式变量
 import { ref } from 'vue';
-// 直接引入 parseBlob，完美适配现代浏览器和 Vite
+// 引入 music-metadata-browser 库的 parseBlob 方法，用于从音频文件中解析元数据（如歌名、歌手）
 import { parseBlob } from 'music-metadata';
 
+// 定义音乐元数据的 TypeScript 接口，规范数据结构
 interface MusicMetadata {
-  title: string;
-  artist: string;
-  album: string;
+  title: string;   // 歌曲标题
+  artist: string;  // 歌手
+  album: string;   // 专辑
 }
 
+// 定义上传队列中每个项目的 TypeScript 接口
 interface UploadItem {
-  file: File;
-  metadata: MusicMetadata;
-  status: 'pending' | 'uploading' | 'success' | 'error';
+  file: File;                    // 原始文件对象
+  metadata: MusicMetadata;       // 解析出的元数据
+  status: 'pending' | 'uploading' | 'success' | 'error'; // 上传状态
 }
 
+// 创建一个 ref 来引用模板中的文件输入框元素
 const fileInputRef = ref<HTMLInputElement | null>(null);
+// 创建一个响应式变量，用于判断当前是否有文件正在拖拽到区域上
 const isDragging = ref(false);
+// 创建一个响应式变量，用于判断当前是否正在执行上传操作
 const isUploading = ref(false);
+// 创建一个响应式数组，作为待上传文件的队列
 const uploadQueue = ref<UploadItem[]>([]);
 
-// 💡 核心更新：使用 music-metadata 的 parseBlob
+/**
+ * 核心功能：解析音频文件的元数据标签
+ * @param file - 要解析的 File 对象
+ * @returns 返回一个包含 title, artist, album 的 Promise
+ */
 const parseAudioTags = async (file: File): Promise<MusicMetadata> => {
+  // 定义一个备用元数据，当解析失败时使用
   const fallbackMeta = {
-    title: file.name.replace(/\.[^/.]+$/, ""), // 默认用文件名去掉后缀当歌名
+    title: file.name.replace(/\.[^/.]+$/, ""), // 默认使用文件名（去掉后缀）作为歌名
     artist: '未知歌手',
     album: '未知专辑'
   };
 
   try {
-    // File 对象本质上就是 Blob，直接传给 parseBlob 即可
+    // File 对象本质上是 Blob 的一种，可以直接传递给 parseBlob
     const metadata = await parseBlob(file);
-    const { common } = metadata; // common 里面包含了最常用的通用信息
+    const { common } = metadata; // common 对象包含了最常用的通用信息
     
+    // 返回解析出的信息，如果某个字段为空，则使用备用信息
     return {
       title: common.title || fallbackMeta.title,
       artist: common.artist || fallbackMeta.artist,
       album: common.album || fallbackMeta.album
     };
   } catch (error) {
+    // 如果解析过程中发生错误，在控制台打印警告，并返回备用信息
     console.warn(`解析 ${file.name} 的标签失败，将使用默认信息:`, error);
     return fallbackMeta;
   }
 };
 
-
+/**
+ * 处理文件列表（无论是通过点击选择还是拖拽）
+ * @param files - 一个 FileList 或 File 数组
+ */
 const processFiles = async (files: FileList | File[]) => {
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
+    // 检查文件类型，如果不是音频文件，则弹窗提示并跳过
     if (!file.type.startsWith('audio/')) {
       alert(`文件 ${file.name} 不是音频文件，已跳过。`);
       continue;
     }
 
+    // 异步解析文件的元数据
     const metadata = await parseAudioTags(file);
+    // 将文件、元数据和初始状态 'pending' 一起推入上传队列
     uploadQueue.value.push({ file, metadata, status: 'pending' });
   }
 };
 
+// 触发隐藏的文件输入框的点击事件
 const triggerFileInput = () => fileInputRef.value?.click();
 
+// 处理用户通过文件选择框选择了文件后的事件
 const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.files) processFiles(target.files);
+  // 清空输入框的值，确保下次选择相同文件时也能触发 change 事件
   if (fileInputRef.value) fileInputRef.value.value = '';
 };
 
+// 处理用户将文件拖拽到指定区域并释放鼠标的事件
 const handleDrop = (event: DragEvent) => {
-  isDragging.value = false;
+  isDragging.value = false; // 取消拖拽状态的样式
   if (event.dataTransfer?.files) processFiles(event.dataTransfer.files);
 };
 
+// 从上传队列中移除一个文件
 const removeFile = (index: number) => uploadQueue.value.splice(index, 1);
 
+// 上传队列中的所有文件
 const uploadAll = async () => {
-  isUploading.value = true;
+  isUploading.value = true; // 开始上传，禁用上传按钮
+  // 筛选出所有未上传成功的文件
   const pendingItems = uploadQueue.value.filter(item => item.status !== 'success');
 
+  // 遍历待上传列表
   for (const item of pendingItems) {
-    item.status = 'uploading';
+    item.status = 'uploading'; // 将当前项的状态设为“上传中”
     
+    // 创建一个 FormData 对象，用于构建发送到后端的数据
     const formData = new FormData();
     formData.append('title', item.metadata.title);
     formData.append('artist', item.metadata.artist);
     formData.append('album', item.metadata.album);
-    formData.append('musicFile', item.file);
+    formData.append('musicFile', item.file); // 将文件本身附加进去
 
     try {
-      const response = await fetch('http://localhost:3000/api/admin/music/upload', {
+      // 使用 fetch API 发送 POST 请求到后端上传接口
+      const response = await fetch('http://localhost:3000/upload', {
         method: 'POST',
-        body: formData,
+        body: formData, // FormData 会被自动设置为 multipart/form-data 类型
       });
-      if (!response.ok) throw new Error('上传失败');
-      item.status = 'success';
+      if (!response.ok) throw new Error('上传失败'); // 如果服务器返回非 2xx 状态码，则抛出错误
+      item.status = 'success'; // 上传成功，更新状态
     } catch (error) {
       console.error(`文件 ${item.file.name} 上传失败:`, error);
-      item.status = 'error';
+      item.status = 'error'; // 上传失败，更新状态
     }
   }
-  isUploading.value = false;
+  isUploading.value = false; // 所有文件处理完毕，恢复上传按钮
 };
 
+// 根据状态码返回对应的中文文本
 const getStatusText = (status: UploadItem['status']) => {
   const map = { pending: '待上传', uploading: '⏳ 上传中...', success: '✅ 成功', error: '❌ 失败' };
   return map[status];

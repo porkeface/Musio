@@ -12,10 +12,11 @@ export default defineConfig({
     VueSetupExtend(), // 让 Vue 组件支持 name 属性
     vueDevTools(),
   ],
+// vite.config.ts
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
-    },
+    }
   },
 server: {
     host: true,      // 监听所有地址

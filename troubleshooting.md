@@ -99,4 +99,71 @@
   ```
 
 ---
+
+## 6. Vue 组件命名与路径规范
+
+### 问题描述
+- **命名冲突**：多个组件使用相同的 `name` 属性，导致路由或开发工具解析异常。
+- **路径不一致**：在同一个文件中，`<script>` 使用相对路径（`./`）而 `<style>` 使用别名路径（`@/`），增加了维护成本。
+
+### 核心原因
+- **编码规范不统一**：开发过程中未能严格遵守“组件名与文件名一致”和“统一使用路径别名”的最佳实践。
+
+### 解决方案
+- **统一组件命名**：确保每个 `.vue` 组件的 `name` 属性与其文件名保持一致（建议使用大驼峰式，如 `SongList.vue` -> `name: 'SongList'`）。
+- **统一路径别名**：在所有 `import` 语句中，统一使用 `@/` 别名代替相对路径，以增强代码的可读性和可维护性。
+
+---
+
+## 7. Vue 自定义组件 v-model 用法
+
+### 问题描述
+在父组件中使用 `v-model:propName="value"` 为子组件绑定值时，出现语法报错或功能异常。
+
+### 核心原因
+`v-model` 在自定义组件上是一个语法糖，它等价于传递一个 `prop` 并监听一个 `update:propName` 事件。要使其正常工作，子组件必须正确声明 `props` 和 `emits`。
+
+### 解决方案
+1.  **子组件 (`SongListModal.vue`)**:
+    -   使用 `defineProps` 接收父组件传来的值（如 `isOpen`）。
+    -   使用 `defineEmits` 声明 `update:isOpen` 事件，用于通知父组件更新值。
+    ```typescript
+    // 接收 prop
+    const props = defineProps<{ isOpen: boolean }>();
+    // 声明事件
+    const emit = defineEmits(['update:isOpen', 'confirm']);
+    // 在需要关闭时调用
+    emit('update:isOpen', false);
+    ```
+
+2.  **父组件 (`SongList.vue`)**:
+    -   使用 `v-model:propName` 的完整写法，或直接使用 `v-model`（如果子组件的 prop 是 `modelValue`）。
+    ```vue
+    <!-- 完整写法 -->
+    <SongListModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="addSonglist" />
+
+    <!-- v-model 语法糖 (等价于上方) -->
+    <SongListModal v-model:isOpen="showModal" @confirm="addSonglist" />
+    ```
+
+---
+
+## 8. VS Code 中 @ 别名路径报红 (Vetur 插件冲突)
+
+### 问题描述
+在 `.vue` 文件中，`import` 语句使用 `@/` 别名时出现红色波浪线，提示 `Cannot find module '...'`，但项目可以正常编译和运行。
+
+### 核心原因
+这是由于 VS Code 中同时启用了 **Vetur** (Vue 2 插件) 和 **Volar** (Vue 3 官方推荐插件) 导致的冲突。Vetur 无法正确解析 Vite + Vue 3 的路径别名，从而给出了错误的诊断信息。
+
+### 解决方案
+1.  **禁用 Vetur 插件**：
+    -   在 VS Code 的“扩展”侧边栏中搜索 `Vetur`。
+    -   点击 Vetur 插件的齿轮图标，选择“禁用(工作区)”。
+2.  **确保 Volar 已启用**：
+    -   在“扩展”中搜索 `Vue Language Features (Volar)` 并确保它已启用。
+3.  **重启 TS Server**：
+    -   按下 `Ctrl + Shift + P`，输入 `TypeScript: Restart TS Server` 并回车，以刷新编辑器的类型检查。
+
+---
 *更新日期：2026-03-12*

@@ -12,8 +12,7 @@
       <div id="nav-cat">
         <ul>
           <li>
-            <RouterLink to="/" href="">首页
-            </RouterLink>
+            <RouterLink to="/" href="">首页</RouterLink>
           </li>
           <li>
             <RouterLink to="/search">情绪小曲</RouterLink>
@@ -78,11 +77,9 @@
 
 <script lang="ts" setup>
 // 确保路径正确，且文件名大小写匹配
-import Home from './components/Home.vue'; // 引入Main组件
-import Sakura from './components/Sakura.vue'; // 引入Sakura组件
-import Glimmer from './components/Glimmer.vue'; // 引入Glimmer组件
-import SongList from './components/SongList.vue'; // 引入歌曲列表组件
-import AudioControlsComponent from './components/AudioControlsComponent.vue'; // 引入音频控制组件
+import Sakura from '@/components/Sakura.vue'; // 引入Sakura组件
+import Glimmer from '@/components/Glimmer.vue'; // 引入Glimmer组件
+import AudioControlsComponent from '@/components/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import {ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
 import { RouterView,RouterLink } from 'vue-router';

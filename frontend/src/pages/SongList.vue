@@ -22,15 +22,16 @@
           {{ songlist.name }}
         </RouterLink>
       </div>
-      <SonglistModal v-model:isOpen="showModal" @confirm="addSonglist" />
+      <SonglistModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="addSonglist" />
     </div>
   </div>
 </template>
 
-<script  setup lang="ts"name="Home">
+<script  setup lang="ts"name="SongList">
 import { RouterLink} from 'vue-router';
 import { ref, computed } from 'vue';
-import SonglistModal from '@/components/SongListModal.vue';
+import SongListModal from '@/components/SongListModal.vue'
+
 
 
 const showModal = ref(false);

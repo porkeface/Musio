@@ -1,13 +1,12 @@
 {
-  "name": "myWebsite",
+  "name": "mywebsite-server",
   "version": "1.0.0",
   "private": true,
-  "main": "dist/server/server.js",
+  "main": "server.ts",
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/server/server.js",
-    "dev": "ts-node-dev --respawn --transpile-only server/server.ts",
-    "check": "tsc --noEmit"
+    "dev": "ts-node-dev --respawn --transpile-only server.ts",
+    "start": "ts-node server.ts",
+    "build": "tsc"
   },
   "dependencies": {
     "better-sqlite3": "^12.6.2",

@@ -44,8 +44,9 @@ const upload = multer({ storage }); // 创建上传中间件实例
  * 参数：musicFile (文件字段名)
  */
 app.post('/upload', upload.single('musicFile'), (req: Request, res: Response): void => {
+  const file = req.file; // multer 处理后的文件信息
+  
   try {
-    const file = req.file; // multer 处理后的文件信息
     const { title, artist, album } = req.body as { title: string; artist: string; album: string }; // 请求体中的文本字段
 
     // 如果没有收到文件，返回 400 错误
@@ -54,23 +55,41 @@ app.post('/upload', upload.single('musicFile'), (req: Request, res: Response): v
       return; 
     }
 
-    // 构建文件在服务器上的访问路径（注意：这里应该与上面的静态托管路径保持一致）
-    const fileUrl = `/music/${file.filename}`;
-
-    // 💡 计算文件指纹 (MD5)
+    // 💡 1. 计算文件指纹 (MD5)
     const fileBuffer = fs.readFileSync(file.path);
     const hashSum = crypto.createHash('md5');
     hashSum.update(fileBuffer);
     const fingerprint = hashSum.digest('hex');
 
-    // 💡 核心操作：将音乐信息写入 SQLite 数据库
-    // 注意：这里使用的是 'allmusics' 表，请确保数据库中表名正确
+    // 💡 2. 查重：检查数据库中是否已存在相同的指纹
+    const existingSong = db.prepare('SELECT id, title FROM allmusics WHERE fingerprint = ?').get(fingerprint) as { id: number; title: string } | undefined;
+    
+    if (existingSong) {
+      console.warn(`⚠️ 发现重复音乐文件: [${title}] 与数据库中 ID 为 ${existingSong.id} 的歌曲 [${existingSong.title}] 指纹相同`);
+      
+      // 删除刚上传的物理文件
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+        console.log(`🗑️ 已自动删除重复的物理文件: ${file.filename}`);
+      }
+      
+      res.status(409).json({ 
+        error: '该音乐文件已存在，请勿重复上传',
+        existingSong: existingSong 
+      });
+      return;
+    }
+
+    // 构建文件在服务器上的访问路径
+    const fileUrl = `/music/${file.filename}`;
+
+    // 💡 3. 核心操作：将音乐信息写入 SQLite 数据库
     const insertStmt = db.prepare(`
       INSERT INTO allmusics (title, artist, album, filename, url, fingerprint)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
     
-    // 执行 SQL 插入操作，并获取执行结果
+    // 执行 SQL 插入操作
     const info = insertStmt.run(title, artist, album, file.filename, fileUrl, fingerprint);
 
     console.log(`✅ 成功将歌曲 [${title}] 写入数据库，指纹: ${fingerprint}，数据库 ID: ${info.lastInsertRowid}`);
@@ -79,7 +98,7 @@ app.post('/upload', upload.single('musicFile'), (req: Request, res: Response): v
     res.status(200).json({
       message: '上传并入库成功',
       data: {
-        id: info.lastInsertRowid, // 返回新插入记录的 ID
+        id: info.lastInsertRowid,
         title,
         artist,
         album,
@@ -89,8 +108,19 @@ app.post('/upload', upload.single('musicFile'), (req: Request, res: Response): v
     });
 
   } catch (error) {
-    console.error('上传或数据库写入发生错误:', error);
-    res.status(500).json({ error: '服务器内部错误' });
+    console.error('❌ 上传或数据库写入发生错误:', error);
+    
+    // 💡 4. 原子性保证：如果数据库写入失败，必须删除已上传的物理文件
+    if (file && fs.existsSync(file.path)) {
+      try {
+        fs.unlinkSync(file.path);
+        console.log(`🗑️ 数据库写入失败，已清理物理文件: ${file.filename}`);
+      } catch (cleanupError) {
+        console.error('❌ 清理文件失败:', cleanupError);
+      }
+    }
+
+    res.status(500).json({ error: '服务器内部错误，文件已清理' });
   }
 });
 

@@ -78,4 +78,25 @@
 - **`npm run install:all`**：一次性安装根目录、前端和后端的所有依赖。
 
 ---
+
+## 5. Vue 组件宏报错 (defineProps/defineEmits)
+
+### 问题描述
+在 `.vue` 组件的 `<script setup>` 中，使用 `defineProps` 或 `defineEmits` 时 IDE 报红或编译警告。
+
+### 核心原因
+- **宏导入错误**：在 `<script setup>` 中，`defineProps` 和 `defineEmits` 是全局编译器宏，不需要通过 `import { ... } from 'vue'` 导入。手动导入会导致编译器冲突。
+
+### 解决方案
+- **移除导入**：直接在代码中使用这些宏即可，不要在 `import` 语句中包含它们。
+  ```typescript
+  // 错误写法
+  import { defineProps } from 'vue'; 
+  
+  // 正确写法
+  // 无需导入，直接使用
+  const props = defineProps<{ ... }>();
+  ```
+
+---
 *更新日期：2026-03-12*

@@ -17,8 +17,8 @@
   </div>
 </template>
 
-<script setup lang="ts" name="SonglistModal">
-import { ref, defineEmits, defineProps } from 'vue';
+<script setup lang="ts" name="SongListModal">
+import { ref } from 'vue';
 
 const props = defineProps<{
   isOpen: boolean;

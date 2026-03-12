@@ -11,11 +11,14 @@
     "outDir": "./dist",
     "rootDir": ".",
     "baseUrl": ".",
+    "paths": {
+      "@/*": ["frontend/src/*"]
+    },
     "forceConsistentCasingInFileNames": true,
-    "verbatimModuleSyntax": false, // Set to false to avoid issues with older CJS patterns if any
+    "verbatimModuleSyntax": false,
     "isolatedModules": true,
     "sourceMap": true
   },
-  "include": ["server/**/*"],
+  "include": ["server/**/*", "frontend/src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

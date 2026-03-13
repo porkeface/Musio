@@ -38,88 +38,88 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage }); // 创建上传中间件实例
 
+// ==========================================
+// 💡 工具函数 (Helpers)
+// ==========================================
+
 /**
- * 接口：接收前端发来的 POST 请求，上传音乐文件
- * 路由：/upload
- * 参数：musicFile (文件字段名)
+ * 计算文件的 MD5 指纹
+ * @param filePath 文件路径
+ * @returns MD5 字符串
+ */
+const calculateMD5 = (filePath: string): string => {
+  const fileBuffer = fs.readFileSync(filePath);
+  const hashSum = crypto.createHash('md5');
+  hashSum.update(fileBuffer);
+  return hashSum.digest('hex');
+};
+
+/**
+ * 安全删除文件
+ * @param filePath 文件路径
+ */
+const safeDeleteFile = (filePath: string) => {
+  if (filePath && fs.existsSync(filePath)) {
+    try {
+      fs.unlinkSync(filePath);
+      console.log(`🗑️ 已清理文件: ${path.basename(filePath)}`);
+    } catch (err) {
+      console.error('❌ 清理文件失败:', err);
+    }
+  }
+};
+
+// ==========================================
+// 🚀 路由设置 (Routes)
+// ==========================================
+
+/**
+ * 接口：上传音乐文件并存入数据库
+ * 逻辑：1. 接收文件 -> 2. 计算指纹 -> 3. 查重 -> 4. 入库 (失败则清理文件)
  */
 app.post('/upload', upload.single('musicFile'), (req: Request, res: Response): void => {
-  const file = req.file; // multer 处理后的文件信息
+  const file = req.file; 
   
   try {
-    const { title, artist, album } = req.body as { title: string; artist: string; album: string }; // 请求体中的文本字段
+    const { title, artist, album } = req.body as { title: string; artist: string; album: string };
 
-    // 如果没有收到文件，返回 400 错误
     if (!file) {
       res.status(400).json({ error: '没有收到音乐文件，请重试' });
       return; 
     }
 
-    // 💡 1. 计算文件指纹 (MD5)
-    const fileBuffer = fs.readFileSync(file.path);
-    const hashSum = crypto.createHash('md5');
-    hashSum.update(fileBuffer);
-    const fingerprint = hashSum.digest('hex');
+    // 1. 计算文件指纹
+    const fingerprint = calculateMD5(file.path);
 
-    // 💡 2. 查重：检查数据库中是否已存在相同的指纹
+    // 2. 数据库查重
     const existingSong = db.prepare('SELECT id, title FROM allmusics WHERE fingerprint = ?').get(fingerprint) as { id: number; title: string } | undefined;
     
     if (existingSong) {
-      console.warn(`⚠️ 发现重复音乐文件: [${title}] 与数据库中 ID 为 ${existingSong.id} 的歌曲 [${existingSong.title}] 指纹相同`);
-      
-      // 删除刚上传的物理文件
-      if (fs.existsSync(file.path)) {
-        fs.unlinkSync(file.path);
-        console.log(`🗑️ 已自动删除重复的物理文件: ${file.filename}`);
-      }
-      
-      res.status(409).json({ 
-        error: '该音乐文件已存在，请勿重复上传',
-        existingSong: existingSong 
-      });
+      console.warn(`⚠️ 发现重复: [${title}] 与 ID:${existingSong.id} [${existingSong.title}] 指纹相同`);
+      safeDeleteFile(file.path); // 重复则删掉刚上传的文件
+      res.status(409).json({ error: '该音乐文件已存在，请勿重复上传', existingSong });
       return;
     }
 
-    // 构建文件在服务器上的访问路径
+    // 3. 准备入库信息
     const fileUrl = `/uploads/music/${file.filename}`;
-
-    // 💡 3. 核心操作：将音乐信息写入 SQLite 数据库
     const insertStmt = db.prepare(`
       INSERT INTO allmusics (title, artist, album, filename, url, fingerprint)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
     
-    // 执行 SQL 插入操作
+    // 4. 执行入库
     const info = insertStmt.run(title, artist, album, file.filename, fileUrl, fingerprint);
+    console.log(`✅ 成功入库: [${title}], ID: ${info.lastInsertRowid}`);
 
-    console.log(`✅ 成功将歌曲 [${title}] 写入数据库，指纹: ${fingerprint}，数据库 ID: ${info.lastInsertRowid}`);
-
-    // 返回成功响应给前端
     res.status(200).json({
       message: '上传并入库成功',
-      data: {
-        id: info.lastInsertRowid,
-        title,
-        artist,
-        album,
-        filename: file.filename,
-        url: fileUrl 
-      }
+      data: { id: info.lastInsertRowid, title, artist, album, filename: file.filename, url: fileUrl }
     });
 
   } catch (error) {
-    console.error('❌ 上传或数据库写入发生错误:', error);
-    
-    // 💡 4. 原子性保证：如果数据库写入失败，必须删除已上传的物理文件
-    if (file && fs.existsSync(file.path)) {
-      try {
-        fs.unlinkSync(file.path);
-        console.log(`🗑️ 数据库写入失败，已清理物理文件: ${file.filename}`);
-      } catch (cleanupError) {
-        console.error('❌ 清理文件失败:', cleanupError);
-      }
-    }
-
+    console.error('❌ 上传流程出错:', error);
+    if (file) safeDeleteFile(file.path); // 只要出异常，就清理物理文件，保证原子性
     res.status(500).json({ error: '服务器内部错误，文件已清理' });
   }
 });

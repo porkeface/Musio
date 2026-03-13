@@ -81,7 +81,7 @@ app.post('/upload', upload.single('musicFile'), (req: Request, res: Response): v
     }
 
     // 构建文件在服务器上的访问路径
-    const fileUrl = `/music/${file.filename}`;
+    const fileUrl = `/uploads/music/${file.filename}`;
 
     // 💡 3. 核心操作：将音乐信息写入 SQLite 数据库
     const insertStmt = db.prepare(`

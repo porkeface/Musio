@@ -72,7 +72,7 @@
        <!-- <SongList /> -->
   </main>
   
-  <AudioControlsComponent :currentSongUrl="'/src/song/红色高跟鞋纯享版.mp3'"  />
+  <AudioControlsComponent />
 </template>
 
 <script lang="ts" setup>
@@ -86,8 +86,6 @@ import { RouterView,RouterLink } from 'vue-router';
 import { useSongsStore } from './store/songs';
 
 const SongsStore = useSongsStore();
-
-
 
 const rea = ref(0)
 

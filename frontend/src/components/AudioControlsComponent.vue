@@ -1,57 +1,50 @@
 <template>
   <footer class="audio-controls">
-    <audio ref="audioPlayer" :src="currentSongUrl" controls @ended="onPlaybackEnded"></audio>
+    <!-- 使用 store 中的 currentSongUrl 作为播放源 -->
+    <audio 
+      ref="audioPlayer" 
+      :src="songsStore.currentSongUrl" 
+      controls 
+      @ended="onPlaybackEnded"
+    ></audio>
   </footer>
 </template>
 
 <script setup lang="ts">
-// 引入 Vue 3 的核心功能：ref (响应式引用), onMounted (挂载后钩子), onUnmounted (卸载前钩子)
-import { ref, onMounted, onUnmounted } from 'vue';
-
-// 引入 Pinia 的状态管理 store，用于获取和设置全局的歌曲状态
+import { ref, watch } from 'vue';
 import { useSongsStore } from '@/store/songs';
-import emitter from '@/utils/emitter';
-
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
-const store = useSongsStore();
+const songsStore = useSongsStore();
 
-// 定义组件的 props，接收来自父组件的初始歌曲 URL
-const props = defineProps<{
-  currentSongUrl: string;
-}>();
-
-// 定义一个方法来播放当前歌曲
-const playCurrentSong = () => {
-  // 确保 audio 元素已挂载且 Pinia 中有当前的歌曲 URL
-  if (audioPlayer.value && store.currentSongUrl) {
-    audioPlayer.value.src = store.currentSongUrl;
-    audioPlayer.value.play().catch(error => console.error('播放失败:', error));
+// 监听 store 中 currentSong 的变化，一旦变化就自动播放
+watch(() => songsStore.currentSong, (newSong) => {
+  if (newSong && audioPlayer.value) {
+    // 这里的 src 会通过模板中的 :src 自动更新
+    // 我们只需要在 nextTick 或 src 更新后调用 play()
+    setTimeout(() => {
+      audioPlayer.value?.play().catch(error => {
+        console.error('播放失败，可能需要用户交互:', error);
+      });
+    }, 0);
   }
-};
+});
 
-// 定义歌曲播放自然结束时的回调函数
+// 监听 store 中的播放/暂停状态
+watch(() => songsStore.isPlaying, (playing) => {
+  if (!audioPlayer.value) return;
+  if (playing) {
+    audioPlayer.value.play().catch(() => {});
+  } else {
+    audioPlayer.value.pause();
+  }
+});
+
 const onPlaybackEnded = () => {
   console.log('播放结束');
-  // 在这里可以添加逻辑，例如自动播放下一首
+  songsStore.isPlaying = false;
+  // 这里以后可以添加自动播放下一首的逻辑：songsStore.playNext()
 };
-
-// onMounted 生命周期钩子：当组件被挂载到 DOM 后执行
-onMounted(() => {
-  // 监听名为 'playSong' 的全局事件
-  emitter.on('playSong', (event: unknown) => {
-    const url = event as string;
-    store.setCurrentSongUrl(url);
-    playCurrentSong();
-  });
-});
-
-
-// onUnmounted 生命周期钩子：当组件被卸载前执行
-onUnmounted(() => {
-  // 移除对 'playSong' 事件的监听，防止内存泄漏
-  emitter.off('playSong');
-});
 </script>
 
 <style scoped>

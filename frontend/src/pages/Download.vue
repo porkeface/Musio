@@ -8,7 +8,7 @@
       >
         <i 
           class="fa-regular" 
-          :class="downloading ? 'fa-spinner fa-spin' : 'fa-arrow-down'"
+          :class=" 'fa-arrow-down'"
         ></i>
       </button>
     </template>
@@ -63,11 +63,12 @@ const downloadSong = async (url: string) => {
   background: none;
   border: none;
   color: rgba(255, 255, 255, 0.5);
-  /* font-size: 1.2em; */
+  font-size: 1.2em;
   cursor: pointer;
-  /* padding: 5px; */
   border-radius: 5px;
   transition: all 0.3s ease;
+  box-sizing: border-box;
+  display: flex;
 }
 
 .favorite-btn:hover:not(:disabled) {

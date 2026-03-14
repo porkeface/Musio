@@ -1,28 +1,26 @@
 <template>
-  <div id="wrap">
-    <div class="wrap-body">
-      <div class="top-bar">
-        <span>属于你の歌单</span>
-        <div class="control">
-          <button @click="createSonglist()">
-            <i class="fa-regular fa-plus"></i>
-          </button>
+  <BaseLayout :background-color="'rgba(127, 133, 127, 0.4)'" :padding="'10px'">
+    <div class="top-bar">
+      <span>属于你の歌单</span>
+      <div class="control">
+        <button @click="createSonglist()">
+          <i class="fa-regular fa-plus"></i>
+        </button>
 
-          <button>
-            <i class="fa-solid fa-right-from-bracket"></i>
-          </button>
-        </div>
+        <button>
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
       </div>
-      <div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
-        <div v-for="songlist in group" :key="songlist.id" class="item-container">
-          <RouterLink :to="songlist.to" class="item">
-            {{ songlist.name }}
-          </RouterLink>
-        </div>
-      </div>
-      <SonglistModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="handleConfirmAdd" />
     </div>
-  </div>
+    <div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
+      <div v-for="songlist in group" :key="songlist.id" class="item-container">
+        <RouterLink :to="songlist.to" class="item">
+          {{ songlist.name }}
+        </RouterLink>
+      </div>
+    </div>
+    <SonglistModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="handleConfirmAdd" />
+  </BaseLayout>
 </template>
 
 <script setup lang="ts" name="SongList">
@@ -30,6 +28,7 @@ import { RouterLink} from 'vue-router';
 import { ref, computed, onMounted } from 'vue';
 import { useSonglistsStore } from '@/store/songlists';
 import SonglistModal from '@/components/SongListModal.vue'
+import BaseLayout from '@/components/BaseLayout.vue';
 
 const songlistsStore = useSonglistsStore();
 const showModal = ref(false);
@@ -53,49 +52,22 @@ const handleConfirmAdd = (name: string) => {
 </script>
 
 <style scoped>
-#wrap {
-  display: flex;
-
-  justify-content: center;
-  font-size: 15px; 
-  border-radius: 10px;
-  box-shadow: 10px;
-  padding: 10px;
-  width: 80%;
-  margin: 0 auto;
-  box-sizing: border-box; /* 包括padding和border在内计算宽度 */
-}
-
-.wrap-body {
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 5px;
-  background-color: rgba(127, 133, 127, 0.4); /* 半透明背景 */
-}
 .top-bar{
   display: flex;
   width: 100%;
   align-items: center;
-  /* background-color: red; */
 }
 span{
   font-size: 20px;
   color: white;
   margin-left: 10px;
-  /* background-color: blue; */
-
 }
 .control{
   display: flex;
-  margin-left: auto;   /* 靠右 */
+  margin-left: auto;
   gap: 15px;
   padding: 5px;
-  margin-right:20px; ;
+  margin-right:20px;
   font-size: 20px;
   cursor: pointer;
   /* background-color: blue; */

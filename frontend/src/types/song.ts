@@ -10,6 +10,13 @@ export interface Song {
   created_at: string;
 }
 
+// 歌单模型接口
+export interface Songlist {
+  id: string; // 歌单唯一 ID
+  name: string; // 歌单名称
+  to: string; // 路由跳转地址
+}
+
 // 管理后台使用的上传项状态
 export type UploadStatus = 'pending' | 'uploading' | 'success' | 'error' | 'conflict';
 

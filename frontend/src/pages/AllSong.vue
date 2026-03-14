@@ -21,7 +21,6 @@
 
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
-import emitter from '@/utils/emitter';
 
 
 import { onMounted, computed } from 'vue';

@@ -14,41 +14,31 @@
         </div>
       </div>
       <div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
-        <RouterLink v-for="(songlist, idx) in group" 
-        :key="idx" 
-        :to="songlist.to" 
-        class="item"
-        >
-          {{ songlist.name }}
-        </RouterLink>
+        <div v-for="songlist in group" :key="songlist.id" class="item-container">
+          <RouterLink :to="songlist.to" class="item">
+            {{ songlist.name }}
+          </RouterLink>
+        </div>
       </div>
-      <SonglistModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="addSonglist" />
+      <SonglistModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="handleConfirmAdd" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts" name="SongList">
 import { RouterLink} from 'vue-router';
-import { ref, computed } from 'vue';
-import SongListModal from '@/components/SongListModal.vue'
+import { ref, computed, onMounted } from 'vue';
+import { useSonglistsStore } from '@/store/songlists';
+import SonglistModal from '@/components/SongListModal.vue'
 
-
-
+const songlistsStore = useSonglistsStore();
 const showModal = ref(false);
-// 歌单数据
-const songlists = ref([
-  { name: '歌单1', to: '/home/collection' },
-  { name: '歌单2', to: '/home/lovesong' },
 
-]);
+// 从 Pinia Store 中获取歌单分组
+const songlistGroups = computed(() => songlistsStore.songlistGroups);
 
-// 将歌单分组，每组最多两个
-const songlistGroups = computed(() => {
-  const groups = [];
-  for (let i = 0; i < songlists.value.length; i += 2) {
-    groups.push(songlists.value.slice(i, i + 2));
-  }
-  return groups;
+onMounted(() => {
+  songlistsStore.fetchSonglists();
 });
 
 // 创建新歌单
@@ -56,13 +46,9 @@ const createSonglist = () => {
   showModal.value = true;
 };
 
-const addSonglist = (name: string) => {
-  const sanitizedName = name.trim().replace(/\s+/g, '-'); // 替换空格为连字符
-  const newSonglist = {
-    name: name,
-    to: `/home/${sanitizedName.toLowerCase()}`,
-  };
-  songlists.value.push(newSonglist);
+const handleConfirmAdd = (name: string) => {
+  console.log('SongList.vue: handleConfirmAdd called with', name);
+  songlistsStore.addSonglist(name);
 };
 </script>
 
@@ -129,19 +115,26 @@ button{
   width: 100% ;
   display: flex;
   flex-direction: row;
-  gap: 5px;
+  gap: 15px;
   justify-content: center;
+  padding: 5px 0;
+}
+
+.item-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
 }
 
 .item {
-  flex: 1; /* 自动分配宽度 */
+  width: 100%;
   border-radius: 10px;
-  box-shadow: 10px;
   text-align: center;
   line-height: 100px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); /* 添加阴影效果 */
-  transition: box-shadow 0.3s ease; /* 平滑过渡效果 */
-  background-color: rgba(255, 255, 255, 0.4) ; 
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+  background-color: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(5px);
 }
 a{
     text-decoration: none; /* 去掉下划线 */

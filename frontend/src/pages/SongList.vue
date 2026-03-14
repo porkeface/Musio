@@ -27,7 +27,7 @@
   </div>
 </template>
 
-<script  setup lang="ts"name="SongList">
+<script setup lang="ts" name="SongList">
 import { RouterLink} from 'vue-router';
 import { ref, computed } from 'vue';
 import SongListModal from '@/components/SongListModal.vue'

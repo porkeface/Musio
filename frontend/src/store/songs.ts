@@ -1,17 +1,8 @@
 // 引入defineStore用于创建store
 import {defineStore} from 'pinia'
+import type { Song } from '@/types/song'
 
 // 定义并暴露一个store
-
-interface Song {
-  id: number;
-  title: string;
-  artist: string;
-  album: string;
-  url: string;
-  fingerprint: string;
-}
-
 export const useSongsStore = defineStore('songs', {
   state: () => ({
     songs: [] as Song[], // 初始歌曲列表为空，从后端获取

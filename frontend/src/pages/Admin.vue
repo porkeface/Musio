@@ -51,21 +51,14 @@
 <script setup lang="ts" name="Admin">
 // 引入 Vue 3 的核心功能 ref，用于创建响应式变量
 import { ref } from 'vue';
-// 引入 music-metadata-browser 库的 parseBlob 方法，用于从音频文件中解析元数据（如歌名、歌手）
 import { parseBlob } from 'music-metadata';
+import type { AdminFileItem, UploadStatus } from '@/types/song';
 
 // 定义音乐元数据的 TypeScript 接口，规范数据结构
 interface MusicMetadata {
   title: string;   // 歌曲标题
   artist: string;  // 歌手
   album: string;   // 专辑
-}
-
-// 定义上传队列中每个项目的 TypeScript 接口
-interface UploadItem {
-  file: File;                    // 原始文件对象
-  metadata: MusicMetadata;       // 解析出的元数据
-  status: 'pending' | 'uploading' | 'success' | 'error'; // 上传状态
 }
 
 // 创建一个 ref 来引用模板中的文件输入框元素
@@ -75,7 +68,7 @@ const isDragging = ref(false);
 // 创建一个响应式变量，用于判断当前是否正在执行上传操作
 const isUploading = ref(false);
 // 创建一个响应式数组，作为待上传文件的队列
-const uploadQueue = ref<UploadItem[]>([]);
+const uploadQueue = ref<AdminFileItem[]>([]);
 
 /**
  * 核心功能：解析音频文件的元数据标签
@@ -124,7 +117,7 @@ const processFiles = async (files: FileList | File[]) => {
     // 异步解析文件的元数据
     const metadata = await parseAudioTags(file);
     // 将文件、元数据和初始状态 'pending' 一起推入上传队列
-    uploadQueue.value.push({ file, metadata, status: 'pending' });
+    uploadQueue.value.push({ file, metadata, status: 'pending', progress: 0 });
   }
 };
 
@@ -171,6 +164,12 @@ const uploadAll = async () => {
         method: 'POST',
         body: formData, // FormData 会被自动设置为 multipart/form-data 类型
       });
+      
+      if (response.status === 409) {
+        item.status = 'conflict'; // 文件已存在
+        continue;
+      }
+
       if (!response.ok) throw new Error('上传失败'); // 如果服务器返回非 2xx 状态码，则抛出错误
       item.status = 'success'; // 上传成功，更新状态
     } catch (error) {
@@ -181,10 +180,19 @@ const uploadAll = async () => {
   isUploading.value = false; // 所有文件处理完毕，恢复上传按钮
 };
 
-// 根据状态码返回对应的中文文本
-const getStatusText = (status: UploadItem['status']) => {
-  const map = { pending: '待上传', uploading: '⏳ 上传中...', success: '✅ 成功', error: '❌ 失败' };
-  return map[status];
+/**
+ * 辅助功能：根据状态码返回显示的文字
+ * @param status - 上传状态
+ */
+const getStatusText = (status: UploadStatus) => {
+  const texts = {
+    'pending': '等待上传',
+    'uploading': '正在上传...',
+    'success': '✅ 成功',
+    'error': '❌ 失败',
+    'conflict': '⚠️ 已存在'
+  };
+  return texts[status];
 };
 </script>
 
@@ -269,6 +277,7 @@ ul {
 .status.uploading { color: #e6a23c; }
 .status.success { color: #67c23a; }
 .status.error { color: #f56c6c; }
+.status.conflict { color: #e6a23c; }
 
 .remove-btn {
   background: none;

@@ -1,7 +1,7 @@
 <template>
   <main class="song-list">
     <div class="song-item">歌曲列表组件开发中...</div>
-    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="handleItemClick($event,song.url)">
+    <div v-for="song in songs" :key="song.id" class="song-item" @click="handleItemClick($event, song)">
       <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
       <div class="controls">
         <button class="favorite-btn">
@@ -14,29 +14,33 @@
 
 <script lang="ts" setup name="Download">
 
+import { computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
-import emitter from '@/utils/emitter';
+import type { Song } from '@/types/song';
 
 const songsStore = useSongsStore();
-const songs = songsStore.songs;
+const songs = computed(() => songsStore.songs);
 
-const playSong = (url:string) => {
-  const songUrl = url || '/src/song/红色高跟鞋纯享版.mp3'; // 默认URL
-  songsStore.setCurrentSongUrl(songUrl);
-  emitter.emit('playSong', songUrl); // 通知播放器播放
+onMounted(() => {
+  songsStore.fetchSongs();
+});
+
+const playSong = (song: Song) => {
+  songsStore.setCurrentSong(song);
 };
 
 // 处理 song-item 点击事件
-const handleItemClick = (event: MouseEvent, url: string) => {
+const handleItemClick = (event: MouseEvent, song: Song) => {
   const songControls = (event.target as HTMLElement).closest('.controls');
   // 如果点击目标不在 controls 内，则播放音乐
   if (!songControls) {
-    playSong(url);
+    playSong(song);
   }
 };
-const downloadSong = (url:string) => {
+const downloadSong = (url: string) => {
+  const fullUrl = `http://localhost:3000${url}`;
   const link = document.createElement('a');
-  link.href = url;
+  link.href = fullUrl;
   //按/分割为一个数组，移除并返回数组的最后一个元素，即歌名
   link.download = url.split('/').pop() || 'downloaded_song.mp3'; // 提取文件名  
   link.click();

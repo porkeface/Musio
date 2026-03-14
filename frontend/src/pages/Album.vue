@@ -1,7 +1,7 @@
 <template>
   <main class="song-list">
     <div class="song-item">歌曲列表组件开发中...</div>
-    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="handleItemClick($event,song.url)">
+    <div v-for="song in songs" :key="song.id" class="song-item" @click="handleItemClick($event, song)">
       <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
       <div class="controls">
         <!-- <button  class="play-btn">▶️</button> -->
@@ -18,37 +18,42 @@
 
 <script lang="ts" setup name="Album">
 
+import { onMounted, computed } from 'vue';
 import { useSongsStore } from '@/store/songs';
-import emitter from '@/utils/emitter';
+import type { Song } from '@/types/song';
 
 const songsStore = useSongsStore();
-const songs = songsStore.songs;
+const songs = computed(() => songsStore.songs);
 
+onMounted(() => {
+  songsStore.fetchSongs();
+});
 
-
-// 模拟歌曲 URL (根据实际情况调整路径)
-const songUrls: Record<string, string> = {
-  '红色高跟鞋纯享版': '/src/song/红色高跟鞋纯享版.mp3',
-  '其实': '/src/song/其实.mp3', // 确保文件存在
-};
-interface song {
-  title: string;
-  artist: string;
-  url: string; // 假设每首歌有一个唯一的 URL 字段
-  // 其他字段根据实际情况添加
-}
-const playSong = (url:string) => {
-  const songUrl = url || '/src/song/红色高跟鞋纯享版.mp3'; // 默认URL
-  songsStore.setCurrentSongUrl(songUrl);
-  emitter.emit('playSong', songUrl); // 通知播放器播放
+/**
+ * 核心逻辑：处理歌曲播放
+ * 将选中的歌曲对象存入 Pinia Store，触发全局播放器的响应
+ */
+const playSong = (song: Song) => {
+  songsStore.setCurrentSong(song);
 };
 
-// 处理 song-item 点击事件
-const handleItemClick = (event: MouseEvent, url: string) => {
+/**
+ * 交互逻辑：处理歌曲列表项的点击事件
+ * 
+ * 为什么需要这个函数？
+ * 因为歌曲行里包含“收藏”和“添加”按钮。如果用户点按钮，我们不希望触发切歌。
+ * 
+ * @param event - 鼠标点击事件对象
+ * @param song - 当前点击的歌曲数据
+ */
+const handleItemClick = (event: MouseEvent, song: Song) => {
+  // 💡 关键技巧：检查点击的位置
+  // .closest('.controls') 会从点击的标签开始往上找，看它是不是在 class="controls" 的盒子内部
   const songControls = (event.target as HTMLElement).closest('.controls');
-  // 如果点击目标不在 controls 内，则播放音乐
+  
+  // 如果点击的不是按钮区域（即 songControls 为空），才执行播放
   if (!songControls) {
-    playSong(url);
+    playSong(song);
   }
 };
 </script>

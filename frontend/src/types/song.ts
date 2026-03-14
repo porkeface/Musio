@@ -1,0 +1,33 @@
+// 核心歌曲模型接口 (对应数据库 allmusics 表结构)
+export interface Song {
+  id: number;
+  title: string;
+  artist: string;
+  album: string | null;
+  filename: string;
+  url: string;
+  fingerprint: string;
+  created_at: string;
+}
+
+// 管理后台使用的上传项状态
+export type UploadStatus = 'pending' | 'uploading' | 'success' | 'error' | 'conflict';
+
+// 管理后台文件列表项
+export interface AdminFileItem {
+  file: File;
+  status: UploadStatus;
+  progress: number;
+  metadata: {
+    title: string;
+    artist: string;
+    album: string;
+  };
+}
+
+// API 通用响应接口
+export interface ApiResponse<T = any> {
+  message?: string;
+  error?: string;
+  data?: T;
+}

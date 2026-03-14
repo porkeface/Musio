@@ -1,7 +1,7 @@
 <template>
   <main class="song-list">
     <div class="song-item">歌曲列表组件开发中...</div>
-    <div v-for="(song, index) in songs" :key="index" class="song-item" @click="handleItemClick($event, song)">
+    <div v-for="song in songs" :key="song.id" class="song-item" @click="handleItemClick($event, song)">
       <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
       <div class="controls">
         <!-- <button  class="play-btn">▶️</button> -->
@@ -20,12 +20,15 @@
 <script lang="ts" setup name="AllSong">
 
 import { useSongsStore } from '@/store/songs';
+import type { Song } from '@/types/song';
 import emitter from '@/utils/emitter';
 
 
 import { onMounted, computed } from 'vue';
 
 const songsStore = useSongsStore();
+// 使用计算属性来获取 store 中的歌曲列表
+// 这样可以确保：当 store 中的数据变化时，组件里的 songs 也会自动更新（响应式）
 const songs = computed(() => songsStore.songs);
 
 onMounted(() => {
@@ -33,12 +36,12 @@ onMounted(() => {
 });
 
 // 处理播放逻辑
-const playSong = (song: any) => {
+const playSong = (song: Song) => {
   songsStore.setCurrentSong(song);
 };
 
 // 处理 song-item 点击事件
-const handleItemClick = (event: MouseEvent, song: any) => {
+const handleItemClick = (event: MouseEvent, song: Song) => {
   const songControls = (event.target as HTMLElement).closest('.controls');
   // 如果点击目标不在 controls 内，则播放音乐
   if (!songControls) {

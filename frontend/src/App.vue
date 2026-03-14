@@ -209,9 +209,9 @@ const toggleMenu = () => {
 //     };
 
 // 监听 Pinia 的 currentSongUrl 变化
-watch(() => SongsStore.currentSongUrl, (newUrl) => {
-  SongsStore.currentSongUrl = newUrl;
-});
+// watch(() => SongsStore.currentSongUrl, (newUrl) => {
+//   SongsStore.currentSongUrl = newUrl;
+// });
 
 
 

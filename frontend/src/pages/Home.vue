@@ -15,7 +15,7 @@
   </div>
 </template>
 
-<script  setup lang="ts"name="Home">
+<script setup lang="ts" name="Home">
 import { RouterLink } from 'vue-router';
 </script>
 

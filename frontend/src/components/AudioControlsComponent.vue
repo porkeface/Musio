@@ -14,6 +14,10 @@
 import { ref, watch } from 'vue';
 import { useSongsStore } from '@/store/songs';
 
+// 创建一个对 <audio> 标签的引用 (绰号)
+// ⚠️ 重要：这里的变量名 "audioPlayer" 必须与模板中 <audio ref="audioPlayer"> 的名字完全一致
+// 这样 Vue 才能自动把真实的 DOM 元素连接到这个变量上
+// - audioPlayer是一个 Proxy 对象，audioPlayer.value 是真正的 <audio> 元素
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const songsStore = useSongsStore();
 
@@ -34,12 +38,15 @@ watch(() => songsStore.currentSong, (newSong) => {
 watch(() => songsStore.isPlaying, (playing) => {
   if (!audioPlayer.value) return;
   if (playing) {
+    // 播放音乐。由于 play() 返回一个 Promise，浏览器可能会因为“自动播放限制”拒绝播放。
+    // 使用 .catch(() => {}) 是为了捕获并忽略这个错误，防止控制台爆红。
     audioPlayer.value.play().catch(() => {});
   } else {
     audioPlayer.value.pause();
   }
 });
 
+// 音乐播放结束后处理函数
 const onPlaybackEnded = () => {
   console.log('播放结束');
   songsStore.isPlaying = false;

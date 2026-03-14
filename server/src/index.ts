@@ -27,6 +27,6 @@ app.use('/api/songlists', songlistRoutes);
 app.use('/', musicRoutes); 
 
 const PORT = 3000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0',() => {
   console.log(`🚀 后端服务器已模块化重构，监听端口 ${PORT}`);
 });

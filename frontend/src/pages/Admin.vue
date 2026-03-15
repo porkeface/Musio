@@ -2,29 +2,33 @@
     <div class="music-admin-container">
         <h2>🎵 批量音乐拖拽上传</h2>
 
-        <div
-            class="drop-zone"
-            :class="{ 'is-dragover': isDragging }"
+        <button
+            type="button"
+            class="drop-zone-btn"
+            @click="triggerFileInput"
             @dragover.prevent="isDragging = true"
             @dragleave.prevent="isDragging = false"
             @drop.prevent="handleDrop"
-            @click="triggerFileInput"
         >
-            <div class="drop-content">
-                <span class="icon">📁</span>
-                <p>点击选择音乐文件，或将文件拖拽到此处</p>
-                <p class="sub-text">支持多选，自动识别歌名和歌手</p>
-                <p class="file-info">单个文件最大 100MB</p>
+            <div
+                class="drop-zone"
+                :class="{ 'is-dragover': isDragging }"
+            >
+                <div class="drop-content">
+                    <span class="icon">📁</span>
+                    <p>点击选择音乐文件，或将文件拖拽到此处</p>
+                    <p class="sub-text">支持多选，自动识别歌名和歌手</p>
+                    <p class="file-info">单个文件最大 100MB</p>
+                </div>
             </div>
-            <input
-                type="file"
-                multiple
-                accept="audio/*"
-                ref="fileInputRef"
-                style="display: none"
-                @change="handleFileSelect"
-            />
-        </div>
+        </button>
+        <input
+            type="file"
+            id="file-input"
+            multiple
+            ref="fileInputRef"
+            style="display: none"
+        />
 
         <div v-if="uploadQueue.length > 0" class="queue-list">
             <h3>待上传列表 ({{ uploadQueue.length }})</h3>
@@ -85,7 +89,7 @@
 </template>
 
 <script setup lang="ts" name="Admin">
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, nextTick } from "vue";
 import { parseBlob } from "music-metadata";
 import type { AdminFileItem, UploadStatus } from "@/types/song";
 
@@ -116,6 +120,16 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const isDragging = ref(false);
 const isUploading = ref(false);
 const uploadQueue = ref<AdminFileItem[]>([]);
+
+// 使用原生事件监听器，确保在移动端触发
+onMounted(() => {
+    nextTick(() => {
+        if (fileInputRef.value) {
+            fileInputRef.value.addEventListener("change", handleFileSelect);
+            console.log("[Admin] 原生 change 事件监听器已绑定");
+        }
+    });
+});
 
 // 计算正在上传的文件数
 const uploadingCount = computed(() => {
@@ -163,47 +177,78 @@ const parseAudioTags = async (file: File): Promise<MusicMetadata> => {
  * 验证文件
  */
 const validateFile = (file: File): { valid: boolean; error?: string } => {
-    // 检查文件类型
-    if (!file.type.startsWith("audio/")) {
-        return {
-            valid: false,
-            error: `文件 "${file.name}" 不是音频文件，已跳过。`,
-        };
+    // 基于扩展名验证（更可靠）
+    const allowedExtensions = [".mp3", ".mp4", ".wav", ".ogg", ".flac", ".aac", ".webm", ".m4a", ".wma", ".aiff"];
+    const ext = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
+    
+    // 允许的 MIME 类型（作为备用）
+    const allowedMimes = [
+        "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg",
+        "audio/flac", "audio/aac", "audio/webm", "audio/m4a",
+        "audio/x-wav", "audio/x-flac", "audio/wma", "audio/x-aiff",
+        "application/octet-stream",
+    ];
+
+    // 主要基于扩展名验证
+    if (allowedExtensions.includes(ext)) {
+        // 检查文件大小 (100MB)
+        const maxSize = 100 * 1024 * 1024;
+        if (file.size > maxSize) {
+            return {
+                valid: false,
+                error: `文件 "${file.name}" 大小 ${formatFileSize(file.size)} 超过 100MB 限制。`,
+            };
+        }
+        return { valid: true };
     }
 
-    // 检查文件大小 (100MB)
-    const maxSize = 100 * 1024 * 1024;
-    if (file.size > maxSize) {
-        return {
-            valid: false,
-            error: `文件 "${file.name}" 大小 ${formatFileSize(file.size)} 超过 100MB 限制。`,
-        };
+    // 如果扩展名不在列表中，检查 MIME 类型
+    if (file.type && allowedMimes.includes(file.type)) {
+        // 检查文件大小 (100MB)
+        const maxSize = 100 * 1024 * 1024;
+        if (file.size > maxSize) {
+            return {
+                valid: false,
+                error: `文件 "${file.name}" 大小 ${formatFileSize(file.size)} 超过 100MB 限制。`,
+            };
+        }
+        return { valid: true };
     }
 
-    return { valid: true };
+    return {
+        valid: false,
+        error: `文件 "${file.name}" 不是支持的音频文件，已跳过。`,
+    };
 };
 
 /**
  * 处理文件列表
  */
 const processFiles = async (files: FileList | File[]) => {
+    console.log('[Admin] processFiles 被调用，文件数:', files.length);
     for (let i = 0; i < files.length; i++) {
         const file = files[i];
+        console.log('[Admin] 处理文件:', file.name, file.type, file.size);
 
         // 验证文件
         const validation = validateFile(file);
+        console.log('[Admin] 验证结果:', validation);
         if (!validation.valid) {
             continue;
         }
 
         // 解析元数据
+        console.log('[Admin] 开始解析元数据...');
         const metadata = await parseAudioTags(file);
+        console.log('[Admin] 元数据解析完成:', metadata);
+        
         uploadQueue.value.push({
             file,
             metadata,
             status: "pending",
             progress: 0,
         });
+        console.log('[Admin] 文件已添加到队列，当前队列长度:', uploadQueue.value.length);
     }
 };
 
@@ -216,9 +261,17 @@ const triggerFileInput = () => fileInputRef.value?.click();
  * 处理文件选择事件
  */
 const handleFileSelect = (event: Event) => {
+    console.log('[Admin] 文件选择事件触发', event);
     const target = event.target as HTMLInputElement;
-    if (target.files) processFiles(target.files);
-    if (fileInputRef.value) fileInputRef.value.value = "";
+    console.log('[Admin] 选择文件数量:', target.files?.length);
+    if (target.files && target.files.length > 0) {
+        console.log('[Admin] 文件列表:', target.files);
+        processFiles(target.files);
+    }
+    // 延迟清空 input value，避免连续选择同一文件时 change 事件不触发
+    setTimeout(() => {
+        if (fileInputRef.value) fileInputRef.value.value = "";
+    }, 100);
 };
 
 /**
@@ -351,6 +404,16 @@ h2 {
     margin-bottom: 20px;
 }
 
+/* 拖拽区域按钮 */
+.drop-zone-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    width: 100%;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
 /* 拖拽区域 */
 .drop-zone {
     border: 2px dashed #ccc;
@@ -360,7 +423,6 @@ h2 {
     background-color: #fafafa;
     cursor: pointer;
     transition: all 0.3s ease;
-    margin-bottom: 20px;
 }
 
 .drop-zone:hover,

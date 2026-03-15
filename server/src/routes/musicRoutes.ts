@@ -30,27 +30,28 @@ const fileFilter = (
   file: Express.Multer.File,
   cb: multer.FileFilterCallback,
 ) => {
-  // 允许的音频 MIME 类型
+  const allowedExtensions = [".mp3", ".mp4", ".wav", ".ogg", ".flac", ".aac", ".webm", ".m4a", ".wma", ".aiff"];
+  
+  const ext = path.extname(file.originalname).toLowerCase();
+  
   const allowedMimes = [
-    "audio/mpeg",
-    "audio/mp4",
-    "audio/wav",
-    "audio/ogg",
-    "audio/flac",
-    "audio/aac",
-    "audio/webm",
-    "audio/m4a",
+    "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg",
+    "audio/flac", "audio/aac", "audio/webm", "audio/m4a",
+    "audio/x-wav", "audio/x-flac", "audio/wma", "audio/x-aiff",
+    "application/octet-stream",
   ];
+
+  if (allowedExtensions.includes(ext)) {
+    cb(null, true);
+    return;
+  }
 
   if (allowedMimes.includes(file.mimetype)) {
     cb(null, true);
-  } else {
-    cb(
-      new Error(
-        `不支持的文件类型: ${file.mimetype}。仅支持音频文件 (mp3, mp4, wav, ogg, flac, aac, webm, m4a)`,
-      ),
-    );
+    return;
   }
+
+  cb(new Error(`不支持的文件类型: ${ext} (MIME: ${file.mimetype})`));
 };
 
 // 创建 multer 实例，添加文件大小限制 (100MB)

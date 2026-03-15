@@ -29,4 +29,5 @@ coverage
 
 *.tsbuildinfo
 
-/src/song/
+/server/song/
+/server/uploads/music/

@@ -160,7 +160,7 @@ const uploadAll = async () => {
 
     try {
       // 使用 fetch API 发送 POST 请求到后端上传接口
-      const response = await fetch('http://localhost:3000/upload', {
+      const response = await fetch('/upload', {
         method: 'POST',
         body: formData, // FormData 会被自动设置为 multipart/form-data 类型
       });

@@ -28,7 +28,7 @@ const downloadSong = async (url: string) => {
   try {
     downloading.value = true;
     
-    const fullUrl = `http://localhost:3000${url}`;
+    const fullUrl = url;
     const filename = url.split('/').pop() || 'downloaded_song.mp3';
     
     const response = await fetch(fullUrl);

@@ -27,7 +27,7 @@ export const useSonglistsStore = defineStore('songlists', () => {
    */
   async function fetchSonglists() {
     try {
-      const response = await fetch('http://localhost:3000/api/songlists/list');
+      const response = await fetch('/api/songlists/list');
       if (!response.ok) throw new Error('获取歌单列表失败');
       const data = await response.json();
       songlists.value = data;
@@ -50,7 +50,7 @@ export const useSonglistsStore = defineStore('songlists', () => {
     };
 
     try {
-      const response = await fetch('http://localhost:3000/api/songlists/create', {
+      const response = await fetch('/api/songlists/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSonglist)

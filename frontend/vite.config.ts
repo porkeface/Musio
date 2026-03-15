@@ -27,8 +27,23 @@ server: {
     // 添加 信任主机 允许访问
     allowedHosts: [
       '7bf4ff740637.ngrok-free.app', 
-      'localhost', // 通常本地开发也需要
+      'localhost',
+      'all',
     ],
+
+    // 代理配置 - 将 /api 请求转发到后端
+    proxy: {
+      // 处理所有以 /api 开头的请求
+      '/api': {
+        target: 'http://localhost:3000', // 后端服务器地址
+        changeOrigin: true, // 修改请求头中的 Host 字段，解决跨域问题
+      },
+      // 处理所有以 /uploads 开头的请求（静态文件访问）
+      '/uploads': {
+        target: 'http://localhost:3000', // 后端服务器地址
+        changeOrigin: true, // 修改请求头中的 Host 字段，解决跨域问题
+      },
+    },
   },
    base: process.env.NODE_ENV === 'production' ? '/myWebsite/' : '/',
 })

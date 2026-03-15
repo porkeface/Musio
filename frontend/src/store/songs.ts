@@ -15,7 +15,7 @@ export const useSongsStore = defineStore('songs', () => {
 
   // --- Getters ---
   const currentSongUrl = computed(() => {
-    return currentSong.value ? `http://localhost:3000${currentSong.value.url}` : ''
+    return currentSong.value ? currentSong.value.url : ''
   })
 
   // --- Actions ---
@@ -40,7 +40,7 @@ export const useSongsStore = defineStore('songs', () => {
    */
   async function fetchSongs() {
     try {
-      const response = await fetch('http://localhost:3000/api/music/list')
+      const response = await fetch('/api/music/list')
       if (!response.ok) throw new Error('获取音乐列表失败')
       const data = await response.json()
       songs.value = data

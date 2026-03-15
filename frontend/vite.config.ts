@@ -43,6 +43,11 @@ server: {
         target: 'http://localhost:3000', // 后端服务器地址
         changeOrigin: true, // 修改请求头中的 Host 字段，解决跨域问题
       },
+      // 处理上传请求 (Admin.vue 使用)
+      '/upload': {
+        target: 'http://localhost:3000', // 后端服务器地址
+        changeOrigin: true,
+      },
     },
   },
    base: process.env.NODE_ENV === 'production' ? '/myWebsite/' : '/',

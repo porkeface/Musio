@@ -1,7 +1,7 @@
-import db from './db';
+import musio from './musio';
 
 // 职责：负责 allmusics 表的初始化
-db.exec(`
+musio.exec(`
   CREATE TABLE IF NOT EXISTS allmusics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
@@ -9,6 +9,8 @@ db.exec(`
     album TEXT,
     filename TEXT NOT NULL,
     url TEXT NOT NULL,
+    file_size INTEGER,
+    format TEXT,
     fingerprint TEXT UNIQUE, 
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )

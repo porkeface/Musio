@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import db from "../models/db";
+import musio from "../models/musio";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
@@ -29,7 +29,7 @@ const safeDeleteFile = (filePath: string) => {
  */
 export const getMusicList = (req: Request, res: Response) => {
   try {
-    const musics = db
+    const musics = musio
       .prepare("SELECT * FROM allmusics ORDER BY created_at DESC")
       .all();
     res.status(200).json(musics);
@@ -73,7 +73,7 @@ export const uploadMusic = (req: Request, res: Response) => {
 
     // 计算文件指纹（MD5），用于检测重复上传
     const fingerprint = calculateMD5(file.path);
-    const existingSong = db
+    const existingSong = musio
       .prepare("SELECT id, title FROM allmusics WHERE fingerprint = ?")
       .get(fingerprint) as { id: number; title: string } | undefined;
 
@@ -90,10 +90,14 @@ export const uploadMusic = (req: Request, res: Response) => {
     // 构建文件 URL
     const fileUrl = `/uploads/music/${file.filename}`;
 
+    // 提取文件格式
+    const format = path.extname(file.originalname).slice(1).toLowerCase();
+    const fileSize = file.size;
+
     // 插入数据库记录
-    const insertStmt = db.prepare(`
-      INSERT INTO allmusics (title, artist, album, filename, url, fingerprint)
-      VALUES (?, ?, ?, ?, ?, ?)
+    const insertStmt = musio.prepare(`
+      INSERT INTO allmusics (title, artist, album, filename, url, file_size, format, fingerprint)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const info = insertStmt.run(
       title.trim(),
@@ -101,6 +105,8 @@ export const uploadMusic = (req: Request, res: Response) => {
       album?.trim() || "未知专辑",
       file.filename,
       fileUrl,
+      fileSize,
+      format,
       fingerprint,
     );
 
@@ -115,7 +121,8 @@ export const uploadMusic = (req: Request, res: Response) => {
         album: album?.trim() || "未知专辑",
         url: fileUrl,
         filename: file.filename,
-        size: file.size,
+        file_size: fileSize,
+        format: format,
       },
     });
   } catch (error) {

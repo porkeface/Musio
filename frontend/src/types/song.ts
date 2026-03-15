@@ -6,6 +6,8 @@ export interface Song {
   album: string | null;
   filename: string;
   url: string;
+  file_size: number | null;
+  format: string | null;
   fingerprint: string;
   created_at: string;
 }

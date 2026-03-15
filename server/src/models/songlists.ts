@@ -1,7 +1,7 @@
-import db from './db';
+import musio from './musio';
 
 // 职责：负责 songlists 表的初始化及初始数据
-db.exec(`
+musio.exec(`
   CREATE TABLE IF NOT EXISTS songlists (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -11,9 +11,9 @@ db.exec(`
 `);
 
 // 插入初始测试歌单 (如果表是空的)
-const rowCount = db.prepare('SELECT count(*) as count FROM songlists').get() as { count: number };
+const rowCount = musio.prepare('SELECT count(*) as count FROM songlists').get() as { count: number };
 if (rowCount.count === 0) {
-  const insert = db.prepare('INSERT INTO songlists (id, name, route_to) VALUES (?, ?, ?)');
+  const insert = musio.prepare('INSERT INTO songlists (id, name, route_to) VALUES (?, ?, ?)');
   insert.run('default-1', '收藏', '/home/collection');
   insert.run('default-2', '喜欢', '/home/lovesong');
   insert.run('default-3', '合集', '/home/album');

@@ -3,8 +3,8 @@ import cors from "cors";
 import path from "path";
 
 // 1. 初始化数据库及表结构 (通过导入触发 db.exec)
-import "./models/Music";
-import "./models/Songlist";
+import "./models/allmusics";
+import "./models/songlists";
 
 // 2. 引入路由
 import musicRoutes from "./routes/musicRoutes";

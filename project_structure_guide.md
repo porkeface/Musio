@@ -53,7 +53,7 @@
   - `musio.db`：真实的数据库文件，存储所有歌曲信息。
 - **`server.ts`**：**后端入口文件**。
   - 负责：启动服务器、定义接口路由（Upload, List）、文件指纹计算、数据库写入。
-- **`db.ts`**：**数据库初始化文件**。
+- **`musio.ts`**：**数据库初始化文件**。
   - 负责：连接 SQLite、创建数据表（Table）、设置唯一索引（Unique）。
 - **`package.json`**：后端依赖管理和启动脚本（npm run dev）。
 
@@ -64,7 +64,7 @@
 1.  **想定义数据的形状？** 去 `frontend/src/types/`。
 2.  **想修改网页界面？** 去 `frontend/src/pages/` 或 `components/`。
 3.  **想改接口逻辑？** 去 `server/server.ts`。
-4.  **想增加数据库字段？** 去 `server/db.ts` 修改建表语句。
+4.  **想增加数据库字段？** 去 `server/src/models/musio.ts` 和相关模型文件修改建表语句。
 5.  **跨组件传数据？** 优先考虑 `frontend/src/store/`。
 
 ---

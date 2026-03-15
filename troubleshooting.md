@@ -7,7 +7,7 @@
 ## 1. 后端导入爆红 (Import Path Error)
 
 ### 问题描述
-在 `server/server.ts` 或 `server/db.ts` 中，第三方库（如 `express`, `better-sqlite3`）的 `import` 语句出现红色波浪线报错。
+在 `server/src/index.ts` 或 `server/src/models/musio.ts` 中，第三方库（如 `express`, `better-sqlite3`）的 `import` 语句出现红色波浪线报错。
 
 ### 核心原因
 1. **配置冲突**：根目录和 `server` 目录各自有一套 `package.json` 和 `tsconfig.json`，且依赖版本不一致。

@@ -9,7 +9,7 @@ musio.exec(`
     album TEXT,
     filename TEXT NOT NULL,
     url TEXT NOT NULL,
-    file_size INTEGER,
+    size INTEGER,
     format TEXT,
     fingerprint TEXT UNIQUE, 
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP

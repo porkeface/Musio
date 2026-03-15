@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 
-// 1. 初始化数据库及表结构 (通过导入触发 db.exec)
+// 1. 初始化数据库及表结构 (通过导入触发 musio.exec)
 import "./models/allmusics";
 import "./models/songlists";
 

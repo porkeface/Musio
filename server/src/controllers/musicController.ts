@@ -96,7 +96,7 @@ export const uploadMusic = (req: Request, res: Response) => {
 
     // 插入数据库记录
     const insertStmt = musio.prepare(`
-      INSERT INTO allmusics (title, artist, album, filename, url, file_size, format, fingerprint)
+      INSERT INTO allmusics (title, artist, album, filename, url, size, format, fingerprint)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const info = insertStmt.run(
@@ -110,7 +110,7 @@ export const uploadMusic = (req: Request, res: Response) => {
       fingerprint,
     );
 
-    console.log(`✅ 音乐文件上传成功: ${title} (${file.originalname})`);
+    console.log(`✅ 音乐文件上传成功: ${title}`);
 
     res.status(200).json({
       message: "上传成功",
@@ -121,7 +121,7 @@ export const uploadMusic = (req: Request, res: Response) => {
         album: album?.trim() || "未知专辑",
         url: fileUrl,
         filename: file.filename,
-        file_size: fileSize,
+        size: fileSize,
         format: format,
       },
     });

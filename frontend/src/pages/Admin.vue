@@ -14,6 +14,7 @@
                 <span class="icon">📁</span>
                 <p>点击选择音乐文件，或将文件拖拽到此处</p>
                 <p class="sub-text">支持多选，自动识别歌名和歌手</p>
+                <p class="file-info">单个文件最大 100MB</p>
             </div>
             <input
                 type="file"
@@ -34,105 +35,169 @@
                     class="queue-item"
                 >
                     <div class="info">
-                        <strong>{{ item.metadata.title }}</strong>
-                        <span class="artist">- {{ item.metadata.artist }}</span>
-                        <span class="filename">({{ item.file.name }})</span>
-                    </div>
-                    <div class="actions">
-                        <span :class="['status', item.status]">{{
-                            getStatusText(item.status)
+                        <span class="filename">{{ item.file.name }}</span>
+                        <span class="filesize">{{
+                            formatFileSize(item.file.size)
                         }}</span>
-                        <button
-                            @click="removeFile(index)"
-                            :disabled="isUploading"
-                            class="remove-btn"
-                        >
-                            移除
-                        </button>
+                        <div class="actions">
+                            <span :class="['status', item.status]">{{
+                                getStatusText(item.status)
+                            }}</span>
+                            <span
+                                v-if="item.status === 'uploading'"
+                                class="progress-percent"
+                                >{{ item.progress }}%</span
+                            >
+                            <button
+                                @click="removeFile(index)"
+                                :disabled="isUploading"
+                                class="remove-btn"
+                            >
+                                移除
+                            </button>
+                        </div>
+                    </div>
+                    <div
+                        v-if="item.status === 'uploading'"
+                        class="progress-bar-container"
+                    >
+                        <div
+                            class="progress-bar"
+                            :style="{ width: item.progress + '%' }"
+                        ></div>
                     </div>
                 </li>
             </ul>
 
             <button
                 @click="uploadAll"
-                :disabled="isUploading"
+                :disabled="isUploading || uploadQueue.length === 0"
                 class="upload-btn"
             >
-                {{ isUploading ? "正在批量上传..." : "确认全部上传" }}
+                {{
+                    isUploading
+                        ? `正在上传 (${uploadingCount}/${uploadQueue.length})...`
+                        : "确认全部上传"
+                }}
             </button>
         </div>
     </div>
 </template>
 
 <script setup lang="ts" name="Admin">
-// 引入 Vue 3 的核心功能 ref，用于创建响应式变量
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { parseBlob } from "music-metadata";
 import type { AdminFileItem, UploadStatus } from "@/types/song";
 
-// 定义音乐元数据的 TypeScript 接口，规范数据结构
-interface MusicMetadata {
-    title: string; // 歌曲标题
-    artist: string; // 歌手
-    album: string; // 专辑
+// 错误信息接口
+interface ErrorInfo {
+    title: string;
+    message: string;
 }
 
-// 创建一个 ref 来引用模板中的文件输入框元素
+interface MusicMetadata {
+    title: string;
+    artist: string;
+    album: string;
+}
+
+interface UploadedMusic {
+    id: number | bigint;
+    title: string;
+    artist: string;
+    album: string;
+    url: string;
+    filename: string;
+    size: number;
+}
+
+// 响应式变量
 const fileInputRef = ref<HTMLInputElement | null>(null);
-// 创建一个响应式变量，用于判断当前是否有文件正在拖拽到区域上
 const isDragging = ref(false);
-// 创建一个响应式变量，用于判断当前是否正在执行上传操作
 const isUploading = ref(false);
-// 创建一个响应式数组，作为待上传文件的队列
 const uploadQueue = ref<AdminFileItem[]>([]);
 
+// 计算正在上传的文件数
+const uploadingCount = computed(() => {
+    return uploadQueue.value.filter((item) => item.status === "uploading")
+        .length;
+});
+
 /**
- * 核心功能：解析音频文件的元数据标签
- * @param file - 要解析的 File 对象
- * @returns 返回一个包含 title, artist, album 的 Promise
+ * 格式化文件大小
+ */
+const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return "0 B";
+    const k = 1024;
+    const sizes = ["B", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
+};
+
+/**
+ * 解析音频文件的元数据标签
  */
 const parseAudioTags = async (file: File): Promise<MusicMetadata> => {
-    // 定义一个备用元数据，当解析失败时使用
     const fallbackMeta = {
-        title: file.name.replace(/\.[^/.]+$/, ""), // 默认使用文件名（去掉后缀）作为歌名
+        title: file.name.replace(/\.[^/.]+$/, ""),
         artist: "未知歌手",
         album: "未知专辑",
     };
 
     try {
-        // File 对象本质上是 Blob 的一种，可以直接传递给 parseBlob
         const metadata = await parseBlob(file);
-        const { common } = metadata; // common 对象包含了最常用的通用信息
+        const { common } = metadata;
 
-        // 返回解析出的信息，如果某个字段为空，则使用备用信息
         return {
             title: common.title || fallbackMeta.title,
             artist: common.artist || fallbackMeta.artist,
             album: common.album || fallbackMeta.album,
         };
     } catch (error) {
-        // 如果解析过程中发生错误，在控制台打印警告，并返回备用信息
         console.warn(`解析 ${file.name} 的标签失败，将使用默认信息:`, error);
         return fallbackMeta;
     }
 };
 
 /**
- * 处理文件列表（无论是通过点击选择还是拖拽）
- * @param files - 一个 FileList 或 File 数组
+ * 验证文件
+ */
+const validateFile = (file: File): { valid: boolean; error?: string } => {
+    // 检查文件类型
+    if (!file.type.startsWith("audio/")) {
+        return {
+            valid: false,
+            error: `文件 "${file.name}" 不是音频文件，已跳过。`,
+        };
+    }
+
+    // 检查文件大小 (100MB)
+    const maxSize = 100 * 1024 * 1024;
+    if (file.size > maxSize) {
+        return {
+            valid: false,
+            error: `文件 "${file.name}" 大小 ${formatFileSize(file.size)} 超过 100MB 限制。`,
+        };
+    }
+
+    return { valid: true };
+};
+
+/**
+ * 处理文件列表
  */
 const processFiles = async (files: FileList | File[]) => {
     for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        // 检查文件类型，如果不是音频文件，则弹窗提示并跳过
-        if (!file.type.startsWith("audio/")) {
-            alert(`文件 ${file.name} 不是音频文件，已跳过。`);
+
+        // 验证文件
+        const validation = validateFile(file);
+        if (!validation.valid) {
             continue;
         }
 
-        // 异步解析文件的元数据
+        // 解析元数据
         const metadata = await parseAudioTags(file);
-        // 将文件、元数据和初始状态 'pending' 一起推入上传队列
         uploadQueue.value.push({
             file,
             metadata,
@@ -142,73 +207,123 @@ const processFiles = async (files: FileList | File[]) => {
     }
 };
 
-// 触发隐藏的文件输入框的点击事件
+/**
+ * 触发文件选择
+ */
 const triggerFileInput = () => fileInputRef.value?.click();
 
-// 处理用户通过文件选择框选择了文件后的事件
+/**
+ * 处理文件选择事件
+ */
 const handleFileSelect = (event: Event) => {
     const target = event.target as HTMLInputElement;
     if (target.files) processFiles(target.files);
-    // 清空输入框的值，确保下次选择相同文件时也能触发 change 事件
     if (fileInputRef.value) fileInputRef.value.value = "";
 };
 
-// 处理用户将文件拖拽到指定区域并释放鼠标的事件
+/**
+ * 处理拖拽事件
+ */
 const handleDrop = (event: DragEvent) => {
-    isDragging.value = false; // 取消拖拽状态的样式
+    isDragging.value = false;
     if (event.dataTransfer?.files) processFiles(event.dataTransfer.files);
 };
 
-// 从上传队列中移除一个文件
+/**
+ * 移除文件
+ */
 const removeFile = (index: number) => uploadQueue.value.splice(index, 1);
 
-// 上传队列中的所有文件
+/**
+ * 上传所有文件
+ */
 const uploadAll = async () => {
-    isUploading.value = true; // 开始上传，禁用上传按钮
-    // 筛选出所有未上传成功的文件
+    isUploading.value = true;
+
     const pendingItems = uploadQueue.value.filter(
         (item) => item.status !== "success",
     );
 
-    // 遍历待上传列表
     for (const item of pendingItems) {
-        item.status = "uploading"; // 将当前项的状态设为“上传中”
+        item.status = "uploading";
+        item.progress = 0;
 
-        // 创建一个 FormData 对象，用于构建发送到后端的数据
         const formData = new FormData();
         formData.append("title", item.metadata.title);
         formData.append("artist", item.metadata.artist);
         formData.append("album", item.metadata.album);
-        formData.append("musicFile", item.file); // 将文件本身附加进去
+        formData.append("musicFile", item.file);
 
         try {
-            // 使用 fetch API 发送 POST 请求到后端上传接口
-            const response = await fetch(
-                "http://localhost:3000/api/music/upload",
-                {
-                    method: "POST",
-                    body: formData, // FormData 会被自动设置为 multipart/form-data 类型
-                },
-            );
+            // 创建 XMLHttpRequest 以支持进度追踪
+            const response = await new Promise<Response>((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
 
+                // 监听上传进度
+                xhr.upload.addEventListener("progress", (e) => {
+                    if (e.lengthComputable) {
+                        item.progress = Math.round((e.loaded / e.total) * 100);
+                    }
+                });
+
+                // 处理响应
+                xhr.addEventListener("load", () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        resolve(
+                            new Response(xhr.responseText, {
+                                status: xhr.status,
+                            }),
+                        );
+                    } else {
+                        reject(
+                            new Error(`HTTP ${xhr.status}: ${xhr.statusText}`),
+                        );
+                    }
+                });
+
+                xhr.addEventListener("error", () => {
+                    reject(new Error("网络连接失败，请检查您的网络"));
+                });
+
+                xhr.addEventListener("abort", () => {
+                    reject(new Error("上传被中断"));
+                });
+
+                // 设置超时 (30秒)
+                xhr.timeout = 30000;
+                xhr.addEventListener("timeout", () => {
+                    reject(new Error("上传超时，请尝试更小的文件或检查网络"));
+                });
+
+                xhr.open("POST", "/upload");
+                xhr.send(formData);
+            });
+
+            // 处理响应
             if (response.status === 409) {
-                item.status = "conflict"; // 文件已存在
+                item.status = "conflict";
                 continue;
             }
 
-            if (!response.ok) throw new Error("上传失败"); // 如果服务器返回非 2xx 状态码，则抛出错误
-            item.status = "success"; // 上传成功，更新状态
+            if (!response.ok) {
+                throw new Error(`上传失败: HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            item.status = "success";
+            item.progress = 100;
         } catch (error) {
             console.error(`文件 ${item.file.name} 上传失败:`, error);
-            item.status = "error"; // 上传失败，更新状态
+            item.status = "error";
+            item.progress = 0;
         }
     }
-    isUploading.value = false; // 所有文件处理完毕，恢复上传按钮
+
+    isUploading.value = false;
 };
 
 /**
- * 辅助功能：根据状态码返回显示的文字
- * @param status - 上传状态
+ * 获取状态文字
  */
 const getStatusText = (status: UploadStatus) => {
     const texts = {
@@ -227,9 +342,16 @@ const getStatusText = (status: UploadStatus) => {
     max-width: 600px;
     margin: 0 auto;
     font-family: sans-serif;
+    padding: 20px;
 }
 
-/* 拖拽区域样式 */
+h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+/* 拖拽区域 */
 .drop-zone {
     border: 2px dashed #ccc;
     border-radius: 10px;
@@ -253,14 +375,26 @@ const getStatusText = (status: UploadStatus) => {
     margin-bottom: 10px;
 }
 
+.drop-content p {
+    margin: 8px 0;
+    color: #333;
+}
+
 .drop-content .sub-text {
     font-size: 13px;
     color: #888;
 }
 
-/* 列表样式 */
+.drop-content .file-info {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 12px;
+}
+
+/* 队列列表 */
 .queue-list h3 {
-    margin-bottom: 10px;
+    margin: 20px 0 10px 0;
+    color: #333;
 }
 
 ul {
@@ -270,9 +404,6 @@ ul {
 }
 
 .queue-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     padding: 12px;
     border: 1px solid #eee;
     border-radius: 6px;
@@ -284,44 +415,57 @@ ul {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    flex: 1;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
 }
 
-.info .artist {
-    color: #666;
-    font-size: 14px;
-}
 .info .filename {
     color: #aaa;
     font-size: 12px;
 }
 
+.info .filesize {
+    color: #999;
+    font-size: 12px;
+    margin-left: auto;
+}
+
 .actions {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 12px;
 }
 
 .status {
     font-size: 13px;
+    font-weight: 500;
 }
+
 .status.pending {
     color: #888;
 }
+
 .status.uploading {
     color: #e6a23c;
 }
+
 .status.success {
     color: #67c23a;
 }
+
 .status.error {
     color: #f56c6c;
 }
+
 .status.conflict {
     color: #e6a23c;
+}
+
+.progress-percent {
+    font-size: 12px;
+    color: #888;
+    min-width: 35px;
+    text-align: right;
 }
 
 .remove-btn {
@@ -329,6 +473,8 @@ ul {
     border: none;
     color: #f56c6c;
     cursor: pointer;
+    font-size: 14px;
+    padding: 4px 8px;
 }
 
 .remove-btn:disabled {
@@ -336,6 +482,22 @@ ul {
     cursor: not-allowed;
 }
 
+.progress-bar-container {
+    width: 100%;
+    height: 4px;
+    background-color: #e0e0e0;
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background-color: #4caf50;
+    transition: width 0.3s ease;
+}
+
+/* 上传按钮 */
 .upload-btn {
     width: 100%;
     padding: 12px;
@@ -345,10 +507,91 @@ ul {
     border-radius: 6px;
     font-size: 16px;
     cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.3s ease;
+}
+
+.upload-btn:hover:not(:disabled) {
+    background-color: #45a049;
 }
 
 .upload-btn:disabled {
     background-color: #a5d6a7;
     cursor: not-allowed;
+}
+
+/* 移动端适配 */
+@media (max-width: 480px) {
+    .music-admin-container {
+        padding: 12px;
+    }
+
+    h2 {
+        font-size: 18px;
+        margin-bottom: 16px;
+    }
+
+    .drop-zone {
+        padding: 30px 12px;
+    }
+
+    .drop-content .icon {
+        font-size: 36px;
+    }
+
+    .drop-content p {
+        font-size: 14px;
+    }
+
+    .queue-item {
+        padding: 10px;
+        margin-bottom: 8px;
+    }
+
+    .info {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .info .filesize {
+        margin-left: 0;
+    }
+
+    .actions {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .progress-percent {
+        min-width: auto;
+    }
+
+    .remove-btn {
+        padding: 4px 6px;
+        font-size: 12px;
+    }
+
+    .upload-btn {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    .error-banner {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .error-icon {
+        font-size: 18px;
+    }
+
+    .error-title {
+        font-size: 13px;
+    }
+
+    .error-message {
+        font-size: 12px;
+    }
 }
 </style>

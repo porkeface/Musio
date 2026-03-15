@@ -1,4 +1,4 @@
-# myWebsite - 个人音乐网站项目
+# Musio - 个人音乐网站项目
 
 本项目是一个全栈 Web 应用，包含基于 Vue 3 的前端和基于 Node.js (Express) + SQLite 的后端。
 

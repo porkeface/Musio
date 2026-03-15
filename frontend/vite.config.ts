@@ -50,5 +50,5 @@ server: {
       },
     },
   },
-   base: process.env.NODE_ENV === 'production' ? '/myWebsite/' : '/',
+   base: process.env.NODE_ENV === 'production' ? '/Musio/' : '/',
 })

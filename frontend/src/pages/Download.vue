@@ -1,9 +1,9 @@
 <template>
   <BaseSongList :show-placeholder="true">
     <template #controls="{ song }">
-      <button 
-        class="favorite-btn" 
-        @click="downloadSong(song.url)"
+      <button
+        class="favorite-btn"
+        @click="downloadSong(song)"
         :disabled="downloading"
       >
         <i 
@@ -22,16 +22,19 @@ import type { Song } from '@/types/song';
 
 const downloading = ref(false);
 
-const downloadSong = async (url: string) => {
+const downloadSong = async (song: Song) => {
   if (downloading.value) return;
-  
+
   try {
     downloading.value = true;
-    
-    const fullUrl = url;
-    const filename = url.split('/').pop() || 'downloaded_song.mp3';
-    
-    const response = await fetch(fullUrl);
+
+    // 用 title-artist.format 构造文件名，并过滤非法字符
+    const format = song.format || 'mp3';
+    const artist = (song.artist || '未知歌手').replace(/[\\/:*?"<>|]/g, '');
+    const title = song.title.replace(/[\\/:*?"<>|]/g, '');
+    const filename = `${title}-${artist}.${format}`;
+
+    const response = await fetch(song.url);
     
     if (!response.ok) {
       throw new Error(`下载失败: ${response.status} ${response.statusText}`);

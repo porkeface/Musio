@@ -25,17 +25,162 @@ const safeDeleteFile = (filePath: string) => {
 };
 
 /**
- * 歌曲列表获取
+ * 歌曲列表获取（带用户喜欢/收藏状态）
  */
 export const getMusicList = (req: Request, res: Response) => {
+  const userId = (req.query.user_id as string) || 'default';
+
   try {
+    // 获取所有歌曲
     const musics = musio
       .prepare("SELECT * FROM allmusics ORDER BY created_at DESC")
       .all();
-    res.status(200).json(musics);
+
+    // 获取该用户的喜欢和收藏列表
+    const likedSongs = musio
+      .prepare("SELECT song_id FROM user_likes WHERE user_id = ?")
+      .all(userId) as { song_id: number }[];
+
+    const favoritedSongs = musio
+      .prepare("SELECT song_id FROM user_favorites WHERE user_id = ?")
+      .all(userId) as { song_id: number }[];
+
+    const likedSet = new Set(likedSongs.map(s => s.song_id));
+    const favoritedSet = new Set(favoritedSongs.map(s => s.song_id));
+
+    // 附加喜欢/收藏状态
+    const musicsWithStatus = (musics as any[]).map(song => ({
+      ...song,
+      is_liked: likedSet.has(song.id) ? 1 : 0,
+      is_favorited: favoritedSet.has(song.id) ? 1 : 0,
+    }));
+
+    res.status(200).json(musicsWithStatus);
   } catch (error) {
     console.error("获取音乐列表失败:", error);
     res.status(500).json({ error: "无法获取音乐列表" });
+  }
+};
+
+/**
+ * 切换喜欢状态
+ */
+export const toggleLike = (req: Request, res: Response) => {
+  const { user_id, song_id } = req.body as { user_id: string; song_id: number };
+
+  if (!user_id || !song_id) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
+  try {
+    // 检查是否已喜欢
+    const existing = musio
+      .prepare("SELECT id FROM user_likes WHERE user_id = ? AND song_id = ?")
+      .get(user_id, song_id);
+
+    if (existing) {
+      // 已喜欢，删除喜欢记录
+      musio
+        .prepare("DELETE FROM user_likes WHERE user_id = ? AND song_id = ?")
+        .run(user_id, song_id);
+      res.status(200).json({ is_liked: 0, message: "已取消喜欢" });
+    } else {
+      // 未喜欢，添加喜欢记录
+      musio
+        .prepare("INSERT INTO user_likes (user_id, song_id) VALUES (?, ?)")
+        .run(user_id, song_id);
+      res.status(200).json({ is_liked: 1, message: "已添加到喜欢" });
+    }
+  } catch (error) {
+    console.error("切换喜欢状态失败:", error);
+    res.status(500).json({ error: "操作失败" });
+  }
+};
+
+/**
+ * 切换收藏状态
+ */
+export const toggleFavorite = (req: Request, res: Response) => {
+  const { user_id, song_id } = req.body as { user_id: string; song_id: number };
+
+  if (!user_id || !song_id) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
+  try {
+    // 检查是否已收藏
+    const existing = musio
+      .prepare("SELECT id FROM user_favorites WHERE user_id = ? AND song_id = ?")
+      .get(user_id, song_id);
+
+    if (existing) {
+      // 已收藏，删除收藏记录
+      musio
+        .prepare("DELETE FROM user_favorites WHERE user_id = ? AND song_id = ?")
+        .run(user_id, song_id);
+      res.status(200).json({ is_favorited: 0, message: "已取消收藏" });
+    } else {
+      // 未收藏，添加收藏记录
+      musio
+        .prepare("INSERT INTO user_favorites (user_id, song_id) VALUES (?, ?)")
+        .run(user_id, song_id);
+      res.status(200).json({ is_favorited: 1, message: "已添加到收藏" });
+    }
+  } catch (error) {
+    console.error("切换收藏状态失败:", error);
+    res.status(500).json({ error: "操作失败" });
+  }
+};
+
+/**
+ * 获取喜欢列表
+ */
+export const getLikedSongs = (req: Request, res: Response) => {
+  const userId = (req.query.user_id as string) || 'default';
+
+  try {
+    const musics = musio
+      .prepare(`
+        SELECT m.*, 1 as is_liked,
+          EXISTS(SELECT 1 FROM user_favorites f WHERE f.user_id = ? AND f.song_id = m.id) as is_favorited
+        FROM allmusics m
+        INNER JOIN user_likes l ON m.id = l.song_id
+        WHERE l.user_id = ?
+        ORDER BY l.created_at DESC
+      `)
+      .all(userId, userId);
+
+    res.status(200).json(musics);
+  } catch (error) {
+    console.error("获取喜欢列表失败:", error);
+    res.status(500).json({ error: "无法获取喜欢列表" });
+  }
+};
+
+/**
+ * 获取收藏列表
+ */
+export const getFavoritedSongs = (req: Request, res: Response) => {
+  const userId = (req.query.user_id as string) || 'default';
+
+  try {
+    const musics = musio
+      .prepare(`
+        SELECT m.*, 1 as is_favorited,
+          EXISTS(SELECT 1 FROM user_likes l WHERE l.user_id = ? AND l.song_id = m.id) as is_liked
+        FROM allmusics m
+        INNER JOIN user_favorites f ON m.id = f.song_id
+        WHERE f.user_id = ?
+        ORDER BY f.created_at DESC
+      `)
+      .all(userId, userId);
+
+    res.status(200).json(musics);
+  } catch (error) {
+    console.error("获取收藏列表失败:", error);
+    res.status(500).json({ error: "无法获取收藏列表" });
   }
 };
 

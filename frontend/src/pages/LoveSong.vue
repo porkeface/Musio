@@ -1,73 +1,166 @@
 <template>
-  <BaseSongList />
+  <BaseLayout :background-color="'rgba(127, 133, 127, 0.4)'" :padding="'10px'">
+    <div class="top-bar">
+      <button class="back-btn" @click="goBack">
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+      <span class="title">❤️ 喜欢的音乐</span>
+    </div>
+
+    <main class="song-list">
+      <div v-if="songs.length === 0" class="empty-tip">
+        <i class="fa-regular fa-heart"></i>
+        <p>还没有喜欢的歌曲</p>
+        <p class="sub-tip">点击歌曲的心形图标添加喜欢的歌曲</p>
+      </div>
+      <div v-for="song in songs" :key="song.id" class="song-item" @click="playSong(song)">
+        <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
+        <div class="controls">
+          <button class="favorite-btn is-liked" @click.stop="handleToggleLike(song)">
+            <i class="fa-solid fa-heart"></i>
+          </button>
+          <button class="favorite-btn" @click.stop="handleToggleFavorite(song)">
+            <i :class="song.is_favorited ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
+          </button>
+        </div>
+      </div>
+    </main>
+  </BaseLayout>
 </template>
 
-<script lang="ts" setup name="LoveSong">
-import BaseSongList from '@/components/BaseSongList.vue';
+<script setup lang="ts" name="LoveSong">
+import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { useSongsStore } from '@/store/songs';
+import type { Song } from '@/types/song';
+import BaseLayout from '@/components/BaseLayout.vue';
+
+const router = useRouter();
+const songsStore = useSongsStore();
+const songs = ref<Song[]>([]);
+
+onMounted(async () => {
+  await songsStore.fetchLikedSongs();
+  songs.value = songsStore.likedSongs;
+});
+
+const playSong = (song: Song) => {
+  songsStore.setCurrentSong(song);
+};
+
+const goBack = () => {
+  router.back();
+};
+
+const handleToggleLike = async (song: Song) => {
+  await songsStore.toggleLike(song.id);
+  // 从列表中移除
+  songs.value = songs.value.filter(s => s.id !== song.id);
+};
+
+const handleToggleFavorite = async (song: Song) => {
+  await songsStore.toggleFavorite(song.id);
+  // 更新本地状态
+  const s = songs.value.find(s => s.id === song.id);
+  if (s) s.is_favorited = s.is_favorited ? 0 : 1;
+};
 </script>
 
 <style scoped>
-/* 样式已移动到BaseSongList组件中 */
-.song-item{
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 5px 10px;
+}
+
+.title {
+  font-size: 20px;
+  color: white;
+}
+
+.song-list {
+  display: flex;
+  flex-direction: column;
+  row-gap: 10px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 15px;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  border-radius: 5px;
+  background-color: rgba(74, 73, 73, 0.4);
+}
+
+.song-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: rgba(255, 255, 255,0.5);
+  background-color: rgba(255, 255, 255, 0.5);
   padding: 10px;
   border-radius: 10px;
   cursor: pointer;
-
+  transition: all 0.2s;
+  color: #000;
 }
+
 .song-item:hover {
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
-    background-color: rgba(115, 169, 207, 0.6); /* 鼠标悬停时的背景颜色 */
-} 
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7);
+  background-color: rgba(115, 169, 207, 0.6);
+}
+
 .song-title {
-  white-space: nowrap; /* 防止文本换行 */
-  overflow: hidden; /* 隐藏溢出 */
-  text-overflow: ellipsis; /* 溢出显示省略号（静态时） */
-  width: auto; 
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
 }
 
-.controls{
-  display: flex; /* 使用 flex 布局 */
-  flex-wrap: nowrap; /* 防止换行 */
+.controls {
+  display: flex;
+  gap: 8px;
 }
 
-/* 定义从右往左的滚动动画 */
-/* @keyframes scroll {
-  0% {
-    transform: translateX(100%); 
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-} */
-.controls button {
+.favorite-btn {
   background: none;
   border: none;
-  color:  rgba(255, 255, 255,0.5);
-  font-size: 1.2em;
   cursor: pointer;
-  padding: 0 5px;
+  font-size: 16px;
+  color: #666;
+  transition: color 0.2s;
 }
 
-/* 手机端样式（屏幕宽度小于 px） */
-/*
-  orientation: portrait：表示屏幕宽度 ≤ 高度（竖屏模式）。适用于手机竖持或平板竖屏。
-  orientation: landscape：表示屏幕宽度 > 高度（横屏模式）。适用于手机横持或平板横屏。
-  max-width: 400px：表示屏幕宽度小于等于 400 像素。适用于小屏幕设备。
-
-*/
-@media (orientation: portrait) {
-  .song-list {
-    width: 80%; /* 手机端增加宽度 */
-    height: 60vh; /* 这里用视高vh比较有效 */
-    padding: 10px; /* 减少内边距 */
-  }
-
-
+.favorite-btn:hover {
+  color: #ff4757;
 }
 
+.favorite-btn.is-liked {
+  color: #ff4757;
+}
 
+.empty-tip {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  padding: 40px;
+}
+
+.empty-tip i {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+.empty-tip .sub-tip {
+  font-size: 14px;
+  margin-top: 10px;
+  opacity: 0.7;
+}
 </style>

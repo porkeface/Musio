@@ -28,3 +28,123 @@ export const createSonglist = (req: Request, res: Response) => {
     res.status(500).json({ error: '无法创建歌单' });
   }
 };
+
+/**
+ * 删除歌单
+ */
+export const deleteSonglist = (req: Request, res: Response) => {
+  const { id } = req.body as { id: string };
+
+  if (!id) {
+    res.status(400).json({ error: "缺少歌单ID" });
+    return;
+  }
+
+  try {
+    // 删除歌单歌曲关联
+    musio.prepare('DELETE FROM playlist_songs WHERE playlist_id = ?').run(id);
+    // 删除歌单
+    musio.prepare('DELETE FROM songlists WHERE id = ?').run(id);
+    res.status(200).json({ message: '歌单删除成功' });
+  } catch (error) {
+    console.error('删除歌单失败:', error);
+    res.status(500).json({ error: '无法删除歌单' });
+  }
+};
+
+/**
+ * 获取歌单中的歌曲列表
+ */
+export const getSonglistSongs = (req: Request, res: Response) => {
+  const playlistId = req.params.id;
+
+  if (!playlistId) {
+    res.status(400).json({ error: "缺少歌单ID" });
+    return;
+  }
+
+  const userId = (req.query.user_id as string) || 'default';
+
+  try {
+    const musics = musio
+      .prepare(`
+        SELECT m.*,
+          EXISTS(SELECT 1 FROM user_likes l WHERE l.user_id = ? AND l.song_id = m.id) as is_liked,
+          EXISTS(SELECT 1 FROM user_favorites f WHERE f.user_id = ? AND f.song_id = m.id) as is_favorited
+        FROM allmusics m
+        INNER JOIN playlist_songs ps ON m.id = ps.song_id
+        WHERE ps.playlist_id = ?
+        ORDER BY ps.added_at DESC
+      `)
+      .all(userId, userId, playlistId);
+
+    res.status(200).json(musics);
+  } catch (error) {
+    console.error('获取歌单歌曲失败:', error);
+    res.status(500).json({ error: '无法获取歌单歌曲' });
+  }
+};
+
+/**
+ * 添加歌曲到歌单
+ */
+export const addSongToPlaylist = (req: Request, res: Response) => {
+  const { playlist_id, song_id } = req.body as { playlist_id: string; song_id: number };
+
+  if (!playlist_id || !song_id) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
+  try {
+    musio
+      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_id) VALUES (?, ?)')
+      .run(playlist_id, song_id);
+    res.status(200).json({ message: '已添加到歌单' });
+  } catch (error) {
+    console.error('添加到歌单失败:', error);
+    res.status(500).json({ error: '操作失败' });
+  }
+};
+
+/**
+ * 从歌单移除歌曲
+ */
+export const removeSongFromPlaylist = (req: Request, res: Response) => {
+  const { playlist_id, song_id } = req.body as { playlist_id: string; song_id: number };
+
+  if (!playlist_id || !song_id) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
+  try {
+    musio
+      .prepare('DELETE FROM playlist_songs WHERE playlist_id = ? AND song_id = ?')
+      .run(playlist_id, song_id);
+    res.status(200).json({ message: '已从歌单移除' });
+  } catch (error) {
+    console.error('从歌单移除失败:', error);
+    res.status(500).json({ error: '操作失败' });
+  }
+};
+
+/**
+ * 更新歌单名称
+ */
+export const updateSonglist = (req: Request, res: Response) => {
+  const { id, name } = req.body as { id: string; name: string };
+
+  if (!id || !name) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
+  try {
+    musio.prepare('UPDATE songlists SET name = ? WHERE id = ?').run(name, id);
+    res.status(200).json({ message: '歌单名称已更新' });
+  } catch (error) {
+    console.error('更新歌单失败:', error);
+    res.status(500).json({ error: '操作失败' });
+  }
+};

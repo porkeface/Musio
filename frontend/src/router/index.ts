@@ -12,6 +12,7 @@ import Collection from '@/pages/Collection.vue'
 import LoveSong from '@/pages/LoveSong.vue'
 import Album from '@/pages/Album.vue'
 import SongListModal from '@/components/SongListModal.vue'
+import PlaylistDetail from '@/pages/PlaylistDetail.vue'
 
 
 //创建路由
@@ -63,8 +64,12 @@ const router =createRouter({
         {
             path:'/songlistmodal',
             component:SongListModal
+        },
+        {
+            path:'/home/playlist/:id',
+            component:PlaylistDetail
         }
-    
+
      ]
 })
 

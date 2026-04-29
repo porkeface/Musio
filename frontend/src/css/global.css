@@ -4,11 +4,8 @@
 }
 
 body{
-    height: 100%;
-    width: 100%;
     margin:0;
     padding:0;
     box-sizing:border-box;
-    background-image: url(../img/bg.jpg); 
-    opacity: 0.8
+    background-image: url(../img/bg.jpg);
 }

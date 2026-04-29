@@ -9,9 +9,6 @@
           <button class="favorite-btn" :class="{ 'is-liked': song.is_liked }" @click.stop="handleToggleLike(song)">
             <i :class="song.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
           </button>
-          <button class="favorite-btn" :class="{ 'is-favorited': song.is_favorited }" @click.stop="handleToggleFavorite(song)">
-            <i :class="song.is_favorited ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
-          </button>
           <button class="favorite-btn" @click.stop="showPlaylistPicker(song)">
             <i class="fa-regular fa-plus"></i>
           </button>
@@ -83,11 +80,6 @@ const handleItemClick = (event: MouseEvent, song: Song) => {
 // 切换喜欢状态
 const handleToggleLike = async (song: Song) => {
   await songsStore.toggleLike(song.id);
-};
-
-// 切换收藏状态
-const handleToggleFavorite = async (song: Song) => {
-  await songsStore.toggleFavorite(song.id);
 };
 
 // 显示歌单选择器
@@ -204,8 +196,7 @@ defineExpose({
   color: #ff4757;
 }
 
-.favorite-btn.is-liked,
-.favorite-btn.is-favorited {
+.favorite-btn.is-liked {
   color: #ff4757;
 }
 

@@ -19,16 +19,13 @@
           <button class="favorite-btn is-liked" @click.stop="handleToggleLike(song)">
             <i class="fa-solid fa-heart"></i>
           </button>
-          <button class="favorite-btn" @click.stop="handleToggleFavorite(song)">
-            <i :class="song.is_favorited ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
-          </button>
         </div>
       </div>
     </main>
   </BaseLayout>
 </template>
 
-<script setup lang="ts" name="LoveSong">
+<script setup lang="ts" name="Liked">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSongsStore } from '@/store/songs';
@@ -56,13 +53,6 @@ const handleToggleLike = async (song: Song) => {
   await songsStore.toggleLike(song.id);
   // 从列表中移除
   songs.value = songs.value.filter(s => s.id !== song.id);
-};
-
-const handleToggleFavorite = async (song: Song) => {
-  await songsStore.toggleFavorite(song.id);
-  // 更新本地状态
-  const s = songs.value.find(s => s.id === song.id);
-  if (s) s.is_favorited = s.is_favorited ? 0 : 1;
 };
 </script>
 

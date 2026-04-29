@@ -14,7 +14,7 @@
     </div>
     <div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
       <div v-for="songlist in group" :key="songlist.id" class="item-container">
-        <RouterLink :to="songlist.to" class="item">
+        <RouterLink :to="`/playlists/${songlist.id}`" class="item">
           {{ songlist.name }}
         </RouterLink>
       </div>
@@ -23,7 +23,7 @@
   </BaseLayout>
 </template>
 
-<script setup lang="ts" name="SongList">
+<script setup lang="ts" name="Playlists">
 import { RouterLink} from 'vue-router';
 import { ref, computed, onMounted } from 'vue';
 import { useSonglistsStore } from '@/store/songlists';

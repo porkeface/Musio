@@ -48,7 +48,7 @@ export const useSonglistsStore = defineStore('songlists', () => {
     const newSonglist: Songlist = {
       id: Date.now().toString(),
       name: name.trim(),
-      to: `/home/playlist/${Date.now()}`,
+      to: `/playlists/${Date.now()}`,
     };
 
     try {

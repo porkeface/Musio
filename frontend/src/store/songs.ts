@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Song } from '@/types/song'
 import { getUserId } from '@/utils/userId'
+import { addRecentlyPlayed } from '@/utils/recentlyPlayed'
 
 /**
  * 歌曲管理仓库 (Songs Store)
@@ -12,7 +13,6 @@ export const useSongsStore = defineStore('songs', () => {
   // --- State ---
   const songs = ref<Song[]>([]) // 歌曲列表
   const likedSongs = ref<Song[]>([]) // 喜欢的歌曲列表
-  const favoritedSongs = ref<Song[]>([]) // 收藏的歌曲列表
   const currentSong = ref<Song | null>(null) // 当前播放歌曲
   const isPlaying = ref(false) // 是否正在播放
 
@@ -41,6 +41,7 @@ export const useSongsStore = defineStore('songs', () => {
   function setCurrentSong(song: Song) {
     currentSong.value = song
     isPlaying.value = true
+    addRecentlyPlayed(song)
   }
 
   /**
@@ -51,7 +52,7 @@ export const useSongsStore = defineStore('songs', () => {
   }
 
   /**
-   * 获取歌曲列表（带用户喜欢/收藏状态）
+   * 获取歌曲列表（带用户喜欢状态）
    */
   async function fetchSongs() {
     const userId = getCurrentUserId()
@@ -77,21 +78,6 @@ export const useSongsStore = defineStore('songs', () => {
       likedSongs.value = data
     } catch (error) {
       console.error('fetchLikedSongs error:', error)
-    }
-  }
-
-  /**
-   * 获取收藏列表
-   */
-  async function fetchFavoritedSongs() {
-    const userId = getCurrentUserId()
-    try {
-      const response = await fetch(`/api/music/favorites?user_id=${encodeURIComponent(userId)}`)
-      if (!response.ok) throw new Error('获取收藏列表失败')
-      const data = await response.json()
-      favoritedSongs.value = data
-    } catch (error) {
-      console.error('fetchFavoritedSongs error:', error)
     }
   }
 
@@ -130,46 +116,10 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  /**
-   * 切换收藏状态
-   * @param songId 歌曲ID
-   */
-  async function toggleFavorite(songId: number) {
-    const userId = getCurrentUserId()
-    try {
-      const response = await fetch('/api/music/favorite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, song_id: songId })
-      })
-      if (!response.ok) throw new Error('操作失败')
-
-      const result = await response.json()
-      const isFavorited = result.is_favorited === 1
-
-      // 更新歌曲列表中的状态
-      const song = songs.value.find(s => s.id === songId)
-      if (song) song.is_favorited = isFavorited ? 1 : 0
-
-      // 更新收藏列表
-      if (isFavorited) {
-        await fetchFavoritedSongs()
-      } else {
-        favoritedSongs.value = favoritedSongs.value.filter(s => s.id !== songId)
-      }
-
-      return isFavorited
-    } catch (error) {
-      console.error('toggleFavorite error:', error)
-      return false
-    }
-  }
-
   // 最后必须把要暴露的属性和方法 return 出来
   return {
     songs,
     likedSongs,
-    favoritedSongs,
     currentSong,
     isPlaying,
     currentSongUrl,
@@ -177,8 +127,6 @@ export const useSongsStore = defineStore('songs', () => {
     togglePlay,
     fetchSongs,
     fetchLikedSongs,
-    fetchFavoritedSongs,
-    toggleLike,
-    toggleFavorite
+    toggleLike
   }
 })

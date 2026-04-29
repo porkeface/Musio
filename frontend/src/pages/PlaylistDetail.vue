@@ -86,7 +86,7 @@ const removeFromPlaylist = async (songId: number) => {
 const handleDeletePlaylist = async () => {
   if (confirm(`确定要删除歌单"${playlistName.value}"吗？`)) {
     await songlistsStore.deleteSonglist(playlistId.value);
-    router.push('/home/songlist');
+    router.push('/playlists');
   }
 };
 </script>

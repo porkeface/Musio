@@ -11,7 +11,6 @@ export interface Song {
   fingerprint: string;
   created_at: string;
   is_liked?: number;      // 用户是否喜欢
-  is_favorited?: number;  // 用户是否收藏
 }
 
 // 歌单模型接口

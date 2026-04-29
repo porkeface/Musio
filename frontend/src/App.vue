@@ -12,13 +12,19 @@
       <div id="nav-cat">
         <ul>
           <li>
-            <RouterLink to="/" href="">首页</RouterLink>
+            <RouterLink to="/">首页</RouterLink>
           </li>
           <li>
-            <RouterLink to="/search">情绪小曲</RouterLink>
+            <RouterLink to="/songs">歌曲</RouterLink>
           </li>
           <li>
-            <RouterLink to="/download">下载地址</RouterLink>
+            <RouterLink to="/liked">喜欢</RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/playlists">歌单</RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/download">下载</RouterLink>
           </li>
         </ul>
       </div>
@@ -69,7 +75,6 @@
 
   <main>
       <RouterView />
-       <!-- <SongList /> -->
   </main>
   
   <AudioControlsComponent />

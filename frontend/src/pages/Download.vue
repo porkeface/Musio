@@ -1,21 +1,24 @@
 <template>
-  <BaseSongList :show-placeholder="true">
-    <template #controls="{ song }">
-      <button
-        class="favorite-btn"
-        @click="downloadSong(song)"
-        :disabled="downloading"
-      >
-        <i 
-          class="fa-regular" 
-          :class=" 'fa-arrow-down'"
-        ></i>
-      </button>
-    </template>
-  </BaseSongList>
+  <BaseLayout body-width="fit-content" body-padding="25px 5px">
+    <BaseSongList :show-placeholder="true">
+      <template #controls="{ song }">
+        <button
+          class="favorite-btn"
+          @click="downloadSong(song)"
+          :disabled="downloading"
+        >
+          <i 
+            class="fa-regular" 
+            :class=" 'fa-arrow-down'"
+          ></i>
+        </button>
+      </template>
+    </BaseSongList>
+  </BaseLayout>
 </template>
 
 <script lang="ts" setup name="Download">
+import BaseLayout from '@/components/BaseLayout.vue';
 import BaseSongList from '@/components/BaseSongList.vue';
 import { ref } from 'vue';
 import type { Song } from '@/types/song';

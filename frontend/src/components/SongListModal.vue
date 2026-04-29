@@ -72,8 +72,8 @@ const cancel = () => {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -82,44 +82,57 @@ const cancel = () => {
 }
 
 .modal-content {
-  background: white;
-  padding: 24px;
-  border-radius: 16px;
-  width: 340px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-  animation: modal-in 0.3s ease-out;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 30px;
+  border-radius: 24px;
+  width: 380px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  animation: modal-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes modal-in {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: scale(0.9) translateY(20px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 25px;
 }
 
 .modal-header h3 {
   margin: 0;
-  font-size: 1.2rem;
-  color: #333;
+  font-size: 1.25rem;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .close-icon {
-  background: none;
+  background: rgba(255, 255, 255, 0.1);
   border: none;
-  font-size: 1.2rem;
-  color: #999;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.8);
   cursor: pointer;
-  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
 }
 
-.close-icon:hover { color: #666; }
+.close-icon:hover { 
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
 
-.modal-body { margin-bottom: 24px; }
+.modal-body { margin-bottom: 30px; }
 
 .input-wrapper {
   position: relative;
@@ -128,27 +141,25 @@ const cancel = () => {
 
 .modal-input {
   width: 100%;
-  padding: 10px 0;
-  border: none;
-  border-bottom: 2px solid #eee;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
   font-size: 1rem;
+  color: #fff;
   outline: none;
-  transition: border-color 0.3s;
+  transition: all 0.3s;
+  box-sizing: border-box;
 }
 
-.input-focus-line {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 0;
-  height: 2px;
-  background-color: #4CAF50;
-  transition: all 0.3s ease;
-  transform: translateX(-50%);
+.modal-input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
 }
 
-.modal-input:focus ~ .input-focus-line {
-  width: 100%;
+.modal-input:focus {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: rgba(165, 216, 255, 0.5);
+  box-shadow: 0 0 0 4px rgba(165, 216, 255, 0.1);
 }
 
 .modal-actions {
@@ -158,33 +169,43 @@ const cancel = () => {
 }
 
 .modal-actions button {
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-weight: 500;
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s;
   border: none;
 }
 
 .btn-cancel {
-  background-color: #f5f5f5;
-  color: #666;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
 }
 
-.btn-cancel:hover { background-color: #e8e8e8; }
+.btn-cancel:hover { 
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
 
 .btn-confirm {
-  background-color: #4CAF50;
+  background: linear-gradient(135deg, #4dabf7, #339af0);
   color: white;
+  box-shadow: 0 4px 12px rgba(51, 154, 240, 0.3);
 }
 
 .btn-confirm:hover:not(:disabled) {
-  background-color: #45a049;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(51, 154, 240, 0.4);
+}
+
+.btn-confirm:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .btn-confirm:disabled {
-  background-color: #c8e6c9;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.2);
   cursor: not-allowed;
+  box-shadow: none;
 }
 </style>

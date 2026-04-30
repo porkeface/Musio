@@ -108,7 +108,7 @@ const formatTime = (seconds: number) => {
 
 const getCoverStyle = (song: Song) => {
   const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4'], ['#fccb90', '#d57eeb'], ['#e0c3fc', '#8ec5fc']];
-  const colorIdx = (song.id || 0) % colors.length;
+  const colorIdx = Math.floor(Math.abs(song.id || 0)) % colors.length;
   return { background: `linear-gradient(135deg, ${colors[colorIdx][0]}, ${colors[colorIdx][1]})` };
 };
 
@@ -145,12 +145,14 @@ const seek = (e: MouseEvent) => {
 };
 
 // 监听
-watch(() => songsStore.currentSong, (newSong) => {
+watch(() => songsStore.currentSong, (newSong, oldSong) => {
   if (newSong && audioPlayer.value) {
+    // 强制重新加载音频源
+    audioPlayer.value.load();
     // 确保音频源更新后再播放
     setTimeout(() => {
       audioPlayer.value?.play().catch(() => {});
-    }, 0);
+    }, 100);
   }
 });
 

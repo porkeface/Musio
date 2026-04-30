@@ -1,60 +1,49 @@
 <template>
   <div class="fm-page" :style="pageBackground">
-    <!-- 背景层：用于营造氛围 -->
-    <div class="dynamic-bg" :class="currentScene.id"></div>
+    <div class="dynamic-bg"></div>
     <div class="overlay"></div>
 
     <BaseLayout backgroundColor="transparent" width="100%" padding="0">
       <div class="fm-container">
-        <!-- 场景切换器 -->
-        <div class="scene-switcher">
-          <div 
-            v-for="scene in scenes" 
-            :key="scene.id" 
-            class="scene-item"
-            :class="{ active: currentScene.id === scene.id }"
-            @click="switchScene(scene)"
-          >
-            <i :class="scene.icon"></i>
-            <span>{{ scene.name }}</span>
+
+        <!-- 顶部导航栏 -->
+        <nav class="fm-nav">
+          <div class="nav-tabs">
+            <div
+              v-for="tab in tabs"
+              :key="tab.id"
+              class="nav-tab"
+              :class="{ active: activeModule === tab.id }"
+              @click="activeModule = tab.id"
+            >
+              <i :class="tab.icon"></i>
+              <span>{{ tab.name }}</span>
+            </div>
           </div>
+        </nav>
+
+        <!-- 内容区 -->
+        <div class="fm-content">
+          <FMScene
+            v-if="activeModule === 'scene'"
+            :scenes="scenes"
+            :currentScene="currentScene"
+            :isPlaying="isCurrentScenePlaying"
+            @update:scene="switchScene"
+            @toggle-play="toggleScenePlay"
+          />
+
+          <FMLofi
+            v-if="activeModule === 'lofi'"
+            @play="playLofi"
+          />
+
+          <FMPodcast
+            v-if="activeModule === 'podcast'"
+            @play="playPodcast"
+          />
         </div>
 
-        <!-- 中心播放区 -->
-        <div class="fm-main">
-          <div class="visual-center">
-            <div class="visual-orb" :class="{ playing: songsStore.isPlaying }">
-              <i :class="currentScene.icon"></i>
-              <div class="pulse-ring"></div>
-              <div class="pulse-ring delay-1"></div>
-            </div>
-            <div class="scene-info">
-              <h1 class="scene-title">{{ currentScene.name }}</h1>
-              <p class="scene-desc">{{ currentScene.description }}</p>
-            </div>
-          </div>
-
-          <!-- 功能分类区 -->
-          <div class="fm-categories">
-            <div class="category-card" @click="playLofi">
-              <div class="card-icon"><i class="fa-solid fa-mug-hot"></i></div>
-              <div class="card-text">
-                <h3>Lo-fi Radio</h3>
-                <p>24/7 低保真节奏</p>
-              </div>
-              <i class="fa-solid fa-circle-play"></i>
-            </div>
-            
-            <div class="category-card" @click="playPodcast">
-              <div class="card-icon"><i class="fa-solid fa-microphone-lines"></i></div>
-              <div class="card-text">
-                <h3>播客精选</h3>
-                <p>深度对话与故事</p>
-              </div>
-              <i class="fa-solid fa-circle-play"></i>
-            </div>
-          </div>
-        </div>
       </div>
     </BaseLayout>
   </div>
@@ -63,60 +52,93 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import BaseLayout from '@/components/BaseLayout.vue';
+import FMScene from '@/components/fm/FMScene.vue';
+import FMLofi from '@/components/fm/FMLofi.vue';
+import FMPodcast from '@/components/fm/FMPodcast.vue';
 import { useSongsStore } from '@/store/songs';
+import type { Song } from '@/types/song';
 
 const songsStore = useSongsStore();
+const activeModule = ref<'scene' | 'lofi' | 'podcast'>('scene');
+
+const tabs = [
+  { id: 'scene' as const, name: '沉浸场景', icon: 'fa-solid fa-wand-magic-sparkles' },
+  { id: 'lofi' as const, name: 'Lo-fi Radio', icon: 'fa-solid fa-mug-hot' },
+  { id: 'podcast' as const, name: '播客精选', icon: 'fa-solid fa-microphone-lines' }
+];
 
 const scenes = [
-  { 
-    id: 'rainy', 
-    name: '深夜雨声', 
-    icon: 'fa-solid fa-cloud-showers-heavy', 
-    color: '#1a2a6c',
-    description: '窗外的雨滴，是深夜里最温柔的陪伴。'
-  },
-  { 
-    id: 'cafe', 
-    name: '午后咖啡馆', 
-    icon: 'fa-solid fa-cup-tostadas', 
-    color: '#b97043',
-    description: '研磨机的声响，交织成忙碌而悠闲的旋律。'
-  },
-  { 
-    id: 'forest', 
-    name: '晨曦森林', 
-    icon: 'fa-solid fa-tree', 
-    color: '#2d5a27',
-    description: '鸟鸣与微风，带你逃离城市的喧嚣。'
-  },
-  { 
-    id: 'library', 
-    name: '沉静书房', 
-    icon: 'fa-solid fa-book-open', 
-    color: '#483d8b',
-    description: '翻书的沙沙声，让思绪在文字间沉淀。'
-  }
+  { id: 'rainy', name: '深夜雨声', icon: 'fa-solid fa-cloud-showers-heavy', color: '#1a2a6c', url: 'https://assets.mixkit.co/active_storage/sfx/2431/2431-preview.mp3', description: '窗外的雨滴，是深夜里最温柔的陪伴。' },
+  { id: 'cafe', name: '午后咖啡馆', icon: 'fa-solid fa-mug-saucer', color: '#b97043', url: 'https://www.soundjay.com/ambient/sounds/restaurant-ambience-1.mp3', description: '研磨机的声响，交织成忙碌而悠闲的旋律。' },
+  { id: 'forest', name: '晨曦森林', icon: 'fa-solid fa-tree', color: '#2d5a27', url: 'https://www.soundjay.com/nature/sounds/forest-birds-1.mp3', description: '鸟鸣与微风，带你逃离城市的喧嚣。' },
+  { id: 'library', name: '沉静书房', icon: 'fa-solid fa-book-open', color: '#483d8b', url: 'https://www.soundjay.com/ambient/sounds/library-ambience-1.mp3', description: '翻书的沙沙声，让思绪在文字间沉淀。' }
 ];
 
 const currentScene = ref(scenes[0]);
 
+const isCurrentScenePlaying = computed(() => {
+  return songsStore.currentSong?.url === currentScene.value.url && songsStore.isPlaying;
+});
+
 const pageBackground = computed(() => {
+  const baseColor = activeModule.value === 'scene' ? currentScene.value.color : '#121212';
   return {
-    background: `radial-gradient(circle at center, ${currentScene.value.color}ee 0%, #0a0a0a 100%)`
+    background: `radial-gradient(circle at center, ${baseColor}ee 0%, #0a0a0a 100%)`
   };
 });
 
 const switchScene = (scene: any) => {
   currentScene.value = scene;
-  // 这里可以扩展播放对应的白噪音
+  if (songsStore.isPlaying) toggleScenePlay();
 };
 
-const playLofi = () => {
-  alert('正在连接 Lo-fi 24/7 频道...');
+const toggleScenePlay = () => {
+  if (isCurrentScenePlaying.value) {
+    songsStore.togglePlay();
+  } else {
+    const sceneSong: Song = {
+      id: Math.random(),
+      title: currentScene.value.name,
+      artist: '氛围空间',
+      url: currentScene.value.url,
+      filename: 'ambience.mp3',
+      fingerprint: 'fm-scene',
+      created_at: new Date().toISOString(),
+      album: 'Musio FM'
+    } as Song;
+    songsStore.setCurrentSong(sceneSong);
+  }
 };
 
-const playPodcast = () => {
-  alert('正在获取最新播客列表...');
+const playLofi = (stream: any) => {
+  const lofiSong: Song = {
+    id: 9999 + Math.random(),
+    title: stream.name,
+    artist: 'Lofi Radio',
+    url: stream.url,
+    filename: 'lofi.mp3',
+    fingerprint: 'lofi-radio',
+    created_at: new Date().toISOString(),
+    album: 'Live Stream'
+  } as Song;
+  songsStore.setCurrentSong(lofiSong);
+};
+
+const playPodcast = (podcast: any) => {
+  // 如果有音频URL，直接播放
+  if (podcast.audioUrl || podcast.url) {
+    const podcastSong: Song = {
+      id: 8888 + Math.random(),
+      title: podcast.title,
+      artist: podcast.author,
+      url: podcast.audioUrl || podcast.url,
+      filename: 'podcast.mp3',
+      fingerprint: 'podcast-item',
+      created_at: new Date().toISOString(),
+      album: 'Podcast'
+    } as Song;
+    songsStore.setCurrentSong(podcastSong);
+  }
 };
 </script>
 
@@ -136,203 +158,98 @@ const playPodcast = () => {
 .dynamic-bg {
   position: absolute;
   inset: 0;
-  opacity: 0.2;
-  filter: blur(50px);
+  opacity: 0.15;
+  filter: blur(80px);
   z-index: -1;
 }
 
 .overlay {
   position: absolute;
   inset: 0;
-  background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
-  opacity: 0.1;
+  background: radial-gradient(circle, transparent 20%, rgba(0,0,0,0.4) 100%);
   pointer-events: none;
 }
 
 .fm-container {
   width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
   height: calc(100vh - 100px);
   display: flex;
   flex-direction: column;
-  padding-top: 80px;
+  padding: 20px 40px 40px;
 }
 
-/* 场景切换器 */
-.scene-switcher {
+/* 顶部导航栏 */
+.fm-nav {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 20px;
-  margin-bottom: 50px;
-  padding: 0 20px;
+  gap: 40px;
+  padding: 16px 0;
+  margin-bottom: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.scene-item {
-  padding: 10px 20px;
-  border-radius: 20px;
+.nav-tabs {
+  display: flex;
+  gap: 8px;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px;
+  border-radius: 16px;
+}
+
+.nav-tab {
+  padding: 10px 24px;
+  border-radius: 12px;
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.scene-item:hover {
-  background: rgba(255, 255, 255, 0.12);
-  transform: translateY(-2px);
-}
-
-.scene-item.active {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: white;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-}
-
-/* 中心播放区 */
-.fm-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 60px;
-}
-
-.visual-center {
-  text-align: center;
-}
-
-.visual-orb {
-  width: 200px;
-  height: 200px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 30px;
-  position: relative;
-  transition: all 0.5s ease;
-}
-
-.visual-orb i {
-  font-size: 60px;
-  color: white;
-  z-index: 2;
-  text-shadow: 0 0 20px rgba(255,255,255,0.3);
-}
-
-.pulse-ring {
-  position: absolute;
-  inset: -10px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  opacity: 0;
-}
-
-.visual-orb.playing .pulse-ring {
-  animation: pulse 3s infinite linear;
-}
-
-.pulse-ring.delay-1 {
-  animation-delay: 1.5s !important;
-}
-
-@keyframes pulse {
-  0% { transform: scale(1); opacity: 0.5; }
-  100% { transform: scale(1.5); opacity: 0; }
-}
-
-.scene-title {
-  font-size: 32px;
-  font-weight: 700;
-  margin-bottom: 12px;
-  color: white;
-}
-
-.scene-desc {
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.5);
-  max-width: 400px;
-}
-
-/* 分类卡片 */
-.fm-categories {
-  display: flex;
-  gap: 30px;
-  width: 100%;
-  max-width: 800px;
-  padding: 0 20px;
-}
-
-.category-card {
-  flex: 1;
+.nav-tab:hover {
+  color: rgba(255, 255, 255, 0.9);
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 24px;
-  padding: 24px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  cursor: pointer;
-  transition: all 0.3s ease;
 }
 
-.category-card:hover {
+.nav-tab.active {
+  color: white;
   background: rgba(255, 255, 255, 0.15);
-  transform: translateY(-5px);
-  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 }
 
-.card-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  color: white;
+.nav-tab i {
+  font-size: 16px;
 }
 
-.card-text {
+/* 内容区 */
+.fm-content {
   flex: 1;
+  animation: fadeIn 0.4s ease;
 }
 
-.card-text h3 {
-  font-size: 18px;
-  margin-bottom: 4px;
-  color: white;
-}
-
-.card-text p {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.category-card > i {
-  font-size: 24px;
-  color: rgba(255, 255, 255, 0.3);
-  transition: all 0.3s;
-}
-
-.category-card:hover > i {
-  color: #ff9b9b;
-  transform: scale(1.2);
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 768px) {
-  .fm-categories {
+  .fm-nav {
     flex-direction: column;
+    gap: 16px;
   }
-  .scene-switcher {
-    flex-wrap: wrap;
+  .nav-tabs {
+    width: 100%;
+    justify-content: center;
+  }
+  .nav-tab {
+    padding: 8px 16px;
+    font-size: 13px;
   }
 }
 </style>

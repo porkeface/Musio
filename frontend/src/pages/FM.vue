@@ -81,9 +81,17 @@ const isCurrentScenePlaying = computed(() => {
 });
 
 const pageBackground = computed(() => {
-  const baseColor = activeModule.value === 'scene' ? currentScene.value.color : '#121212';
+  let baseColor = '#121212';
+  if (activeModule.value === 'scene') {
+    baseColor = currentScene.value.color;
+  } else if (activeModule.value === 'lofi') {
+    baseColor = '#4a148c'; // 深紫色
+  } else if (activeModule.value === 'podcast') {
+    baseColor = '#006064'; // 深青色
+  }
+  
   return {
-    background: `radial-gradient(circle at center, ${baseColor}ee 0%, #0a0a0a 100%)`
+    background: `radial-gradient(circle at center, ${baseColor}cc 0%, #0a0a0a 100%)`
   };
 });
 

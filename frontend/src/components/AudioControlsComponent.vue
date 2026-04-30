@@ -1,27 +1,155 @@
 <template>
-  <footer class="audio-controls">
+  <footer class="player-bar" :class="{ 'has-song': !!songsStore.currentSong }">
     <audio
       ref="audioPlayer"
       :src="songsStore.currentSongUrl"
-      controls
+      @timeupdate="onTimeUpdate"
+      @loadedmetadata="onLoadedMetadata"
       @ended="onPlaybackEnded"
     ></audio>
+
+    <div class="player-content" v-if="songsStore.currentSong">
+      <!-- 左侧：歌曲信息 -->
+      <div class="song-info">
+        <div class="mini-cover" :style="getCoverStyle(songsStore.currentSong)">
+          <i class="fa-solid fa-music"></i>
+        </div>
+        <div class="text-info">
+          <div class="title">{{ songsStore.currentSong.title }}</div>
+          <div class="artist">{{ songsStore.currentSong.artist }}</div>
+        </div>
+        <button class="like-btn" @click="songsStore.toggleLike(songsStore.currentSong.id)">
+          <i :class="songsStore.currentSong.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+        </button>
+      </div>
+
+      <!-- 中间：播放控制 & 进度条 -->
+      <div class="main-controls">
+        <div class="button-group">
+          <button class="mode-btn" @click="songsStore.togglePlayMode" :title="playModeTitle">
+            <i :class="playModeIcon"></i>
+          </button>
+          <button class="nav-btn" @click="songsStore.playPrev">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+          <button class="play-pause-btn" @click="songsStore.togglePlay">
+            <i :class="songsStore.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
+          </button>
+          <button class="nav-btn" @click="songsStore.playNext">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+          <div class="volume-container">
+            <i class="fa-solid fa-volume-high"></i>
+            <div class="volume-slider-wrapper">
+              <input type="range" min="0" max="1" step="0.01" v-model="volume" class="volume-slider" />
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-container">
+          <span class="time-label">{{ formatTime(currentTime) }}</span>
+          <div class="progress-bar-bg" ref="progressBar" @click="seek">
+            <div class="progress-bar-fill" :style="{ width: progressPercent + '%' }">
+              <div class="progress-handle"></div>
+            </div>
+          </div>
+          <span class="time-label">{{ formatTime(duration) }}</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="no-song-hint" v-else>
+      <i class="fa-solid fa-compact-disc"></i>
+      选择一首歌曲开始享受音乐
+    </div>
   </footer>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
+import type { Song } from '@/types/song';
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
+const progressBar = ref<HTMLElement | null>(null);
 const songsStore = useSongsStore();
 
+const currentTime = ref(0);
+const duration = ref(0);
+const volume = ref(0.7);
+
+// 计算属性
+const progressPercent = computed(() => {
+  return duration.value ? (currentTime.value / duration.value) * 100 : 0;
+});
+
+const playModeIcon = computed(() => {
+  switch (songsStore.playMode) {
+    case 'loop': return 'fa-solid fa-arrows-rotate';
+    case 'random': return 'fa-solid fa-shuffle';
+    default: return 'fa-solid fa-repeat';
+  }
+});
+
+const playModeTitle = computed(() => {
+  switch (songsStore.playMode) {
+    case 'loop': return '单曲循环';
+    case 'random': return '随机播放';
+    default: return '列表循环';
+  }
+});
+
+// 方法
+const formatTime = (seconds: number) => {
+  const min = Math.floor(seconds / 60);
+  const sec = Math.floor(seconds % 60);
+  return `${min}:${sec.toString().padStart(2, '0')}`;
+};
+
+const getCoverStyle = (song: Song) => {
+  const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4'], ['#fccb90', '#d57eeb'], ['#e0c3fc', '#8ec5fc']];
+  const colorIdx = (song.id || 0) % colors.length;
+  return { background: `linear-gradient(135deg, ${colors[colorIdx][0]}, ${colors[colorIdx][1]})` };
+};
+
+const onTimeUpdate = () => {
+  if (audioPlayer.value) {
+    currentTime.value = audioPlayer.value.currentTime;
+  }
+};
+
+const onLoadedMetadata = () => {
+  if (audioPlayer.value) {
+    duration.value = audioPlayer.value.duration;
+  }
+};
+
+const onPlaybackEnded = () => {
+  if (songsStore.playMode === 'loop') {
+    if (audioPlayer.value) {
+      audioPlayer.value.currentTime = 0;
+      audioPlayer.value.play();
+    }
+  } else {
+    songsStore.playNext();
+  }
+};
+
+const seek = (e: MouseEvent) => {
+  if (progressBar.value && audioPlayer.value) {
+    const rect = progressBar.value.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const percent = Math.max(0, Math.min(1, x / rect.width));
+    audioPlayer.value.currentTime = percent * duration.value;
+  }
+};
+
+// 监听
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
+    // 确保音频源更新后再播放
     setTimeout(() => {
-      audioPlayer.value?.play().catch(error => {
-        console.error('播放失败，可能需要用户交互:', error);
-      });
+      audioPlayer.value?.play().catch(() => {});
     }, 0);
   }
 });
@@ -35,28 +163,279 @@ watch(() => songsStore.isPlaying, (playing) => {
   }
 });
 
-const onPlaybackEnded = () => {
-  songsStore.isPlaying = false;
-};
+watch(volume, (newVol) => {
+  if (audioPlayer.value) {
+    audioPlayer.value.volume = newVol;
+  }
+});
+
+onMounted(() => {
+  if (audioPlayer.value) {
+    audioPlayer.value.volume = volume.value;
+  }
+});
 </script>
 
 <style scoped>
-.audio-controls {
+.player-bar {
   position: fixed;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1000;
-  background-color: rgba(30, 30, 30, 0.85);
-  backdrop-filter: blur(12px);
-  border-radius: 16px;
-  padding: 8px 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  width: 90%;
+  max-width: 1100px;
+  height: 80px;
+  background: rgba(20, 20, 20, 0.7);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
 }
 
-.audio-controls audio {
-  display: block;
-  height: 36px;
-  border-radius: 10px;
+.player-bar.has-song {
+  height: 90px;
+  background: rgba(28, 28, 28, 0.85);
+}
+
+.player-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 25px;
+  gap: 30px;
+}
+
+/* 左侧：歌曲信息 */
+.song-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 250px;
+  flex-shrink: 0;
+}
+
+.mini-cover {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.mini-cover i {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 20px;
+}
+
+.text-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.artist {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.like-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.3s;
+}
+
+.like-btn:hover {
+  color: #ff6b6b;
+  transform: scale(1.1);
+}
+
+.like-btn .fa-solid {
+  color: #ff6b6b;
+}
+
+/* 中间：控制区 */
+.main-controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.play-pause-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: white;
+  border: none;
+  color: black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+}
+
+.play-pause-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 18px rgba(255, 255, 255, 0.3);
+}
+
+.nav-btn, .mode-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.nav-btn:hover, .mode-btn:hover {
+  color: white;
+  transform: scale(1.1);
+}
+
+/* 进度条 */
+.progress-container {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.time-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+  width: 35px;
+  font-family: monospace;
+}
+
+.progress-bar-bg {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+  transition: height 0.2s;
+}
+
+.progress-bar-bg:hover {
+  height: 6px;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff9b9b, #ff6b6b);
+  border-radius: 2px;
+  position: relative;
+}
+
+.progress-handle {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.progress-bar-bg:hover .progress-handle {
+  opacity: 1;
+}
+
+/* 音量控制 */
+.volume-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  margin-left: 10px;
+}
+
+.volume-container i {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+.volume-slider-wrapper {
+  width: 80px;
+}
+
+.volume-slider {
+  width: 100%;
+  height: 4px;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  outline: none;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.no-song-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 14px;
+}
+
+.no-song-hint i {
+  font-size: 20px;
+  animation: rotate 4s linear infinite;
+}
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .song-info { display: none; }
+  .volume-container { display: none; }
+  .player-bar { width: 95%; height: 70px; border-radius: 18px; }
 }
 </style>

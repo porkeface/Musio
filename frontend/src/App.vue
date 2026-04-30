@@ -24,7 +24,7 @@
             <RouterLink to="/liked">喜欢</RouterLink>
           </li>
           <li>
-             <RouterLink to="/liked">FM</RouterLink>
+             <RouterLink to="/fm">FM</RouterLink>
           </li>
           <li>
              <RouterLink to="/profile">关于我</RouterLink>

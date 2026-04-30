@@ -35,6 +35,10 @@ const router = createRouter({
       path: '/profile',
       component: () => import('@/pages/Profile.vue'),
     },
+    {
+      path: '/fm',
+      component: () => import('@/pages/FM.vue'),
+    },
   ],
 })
 

@@ -5,6 +5,8 @@ import type { Song } from '@/types/song'
 import { getUserId } from '@/utils/userId'
 import { addRecentlyPlayed } from '@/utils/recentlyPlayed'
 
+export type PlayMode = 'sequence' | 'loop' | 'random';
+
 /**
  * 歌曲管理仓库 (Songs Store)
  * 职责：专门管理歌曲数据、当前播放状态等
@@ -15,6 +17,7 @@ export const useSongsStore = defineStore('songs', () => {
   const likedSongs = ref<Song[]>([]) // 喜欢的歌曲列表
   const currentSong = ref<Song | null>(null) // 当前播放歌曲
   const isPlaying = ref(false) // 是否正在播放
+  const playMode = ref<PlayMode>('sequence') // 播放模式
 
   // --- Getters ---
   const currentSongUrl = computed(() => {
@@ -23,9 +26,6 @@ export const useSongsStore = defineStore('songs', () => {
 
   // --- Actions ---
 
-  /**
-   * 获取用户ID（带默认值 default）
-   */
   function getCurrentUserId(): string {
     try {
       return getUserId()
@@ -34,26 +34,61 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  /**
-   * 设置当前播放的歌曲
-   * @param song 完整的歌曲对象
-   */
   function setCurrentSong(song: Song) {
     currentSong.value = song
     isPlaying.value = true
     addRecentlyPlayed(song)
   }
 
-  /**
-   * 切换播放/暂停状态
-   */
   function togglePlay() {
     isPlaying.value = !isPlaying.value
   }
 
   /**
-   * 获取歌曲列表（带用户喜欢状态）
+   * 切换播放模式
    */
+  function togglePlayMode() {
+    const modes: PlayMode[] = ['sequence', 'loop', 'random'];
+    const currentIndex = modes.indexOf(playMode.value);
+    playMode.value = modes[(currentIndex + 1) % modes.length];
+  }
+
+  /**
+   * 播放下一首
+   */
+  function playNext() {
+    if (songs.value.length === 0) return;
+    if (!currentSong.value) {
+      setCurrentSong(songs.value[0]);
+      return;
+    }
+
+    if (playMode.value === 'random') {
+      const randomIndex = Math.floor(Math.random() * songs.value.length);
+      setCurrentSong(songs.value[randomIndex]);
+      return;
+    }
+
+    const currentIndex = songs.value.findIndex(s => s.id === currentSong.value?.id);
+    const nextIndex = (currentIndex + 1) % songs.value.length;
+    setCurrentSong(songs.value[nextIndex]);
+  }
+
+  /**
+   * 播放上一首
+   */
+  function playPrev() {
+    if (songs.value.length === 0) return;
+    if (!currentSong.value) {
+      setCurrentSong(songs.value[0]);
+      return;
+    }
+
+    const currentIndex = songs.value.findIndex(s => s.id === currentSong.value?.id);
+    const prevIndex = (currentIndex - 1 + songs.value.length) % songs.value.length;
+    setCurrentSong(songs.value[prevIndex]);
+  }
+
   async function fetchSongs() {
     const userId = getCurrentUserId()
     try {
@@ -66,9 +101,6 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  /**
-   * 获取喜欢列表
-   */
   async function fetchLikedSongs() {
     const userId = getCurrentUserId()
     try {
@@ -81,10 +113,6 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  /**
-   * 切换喜欢状态
-   * @param songId 歌曲ID
-   */
   async function toggleLike(songId: number) {
     const userId = getCurrentUserId()
     try {
@@ -98,11 +126,9 @@ export const useSongsStore = defineStore('songs', () => {
       const result = await response.json()
       const isLiked = result.is_liked === 1
 
-      // 更新歌曲列表中的状态
       const song = songs.value.find(s => s.id === songId)
       if (song) song.is_liked = isLiked ? 1 : 0
 
-      // 更新喜欢列表
       if (isLiked) {
         await fetchLikedSongs()
       } else {
@@ -116,15 +142,18 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  // 最后必须把要暴露的属性和方法 return 出来
   return {
     songs,
     likedSongs,
     currentSong,
     isPlaying,
+    playMode,
     currentSongUrl,
     setCurrentSong,
     togglePlay,
+    togglePlayMode,
+    playNext,
+    playPrev,
     fetchSongs,
     fetchLikedSongs,
     toggleLike

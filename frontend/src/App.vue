@@ -14,18 +14,25 @@
           <li>
             <RouterLink to="/">首页</RouterLink>
           </li>
-          <li>
+          <!-- <li>
             <RouterLink to="/songs">歌曲</RouterLink>
+          </li> -->
+          <li>
+            <RouterLink to="/playlists">歌单</RouterLink>
           </li>
           <li>
             <RouterLink to="/liked">喜欢</RouterLink>
           </li>
           <li>
-            <RouterLink to="/playlists">歌单</RouterLink>
+             <RouterLink to="/liked">FM</RouterLink>
           </li>
           <li>
-            <RouterLink to="/download">下载</RouterLink>
+             <RouterLink to="/profile">关于我</RouterLink>
           </li>
+<!-- 
+          <li>
+            <RouterLink to="/download">下载</RouterLink>
+          </li> -->
         </ul>
       </div>
 

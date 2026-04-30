@@ -1,12 +1,12 @@
 <template>
   <BaseLayout>
+    <SongCarousel />
     <DailyRecommend />
-    <RecentlyPlayed />
   </BaseLayout>
 </template>
 
 <script setup lang="ts">
 import BaseLayout from '@/components/BaseLayout.vue';
 import DailyRecommend from '@/components/DailyRecommend.vue';
-import RecentlyPlayed from '@/components/RecentlyPlayed.vue';
+import SongCarousel from '@/components/SongCarousel.vue';
 </script>

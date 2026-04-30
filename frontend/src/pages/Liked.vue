@@ -97,8 +97,8 @@ const handleToggleLike = async (song: Song) => {
   flex-direction: column;
   row-gap: 10px;
   width: 30vw; /* 占据视口 70% */
-  padding: 10px 25px; 
-  max-height: calc(100vh - 220px);
+  padding: 15px 25px; 
+  max-height: calc(100vh - 180px);
   overflow-y: auto;
   overflow-x: hidden;
   background: transparent;
@@ -128,7 +128,7 @@ const handleToggleLike = async (song: Song) => {
   justify-content: space-between;
   background-color: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(5px);
-  padding: 12px 15px;
+  padding: 12px 20px;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;

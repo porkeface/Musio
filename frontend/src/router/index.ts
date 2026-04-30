@@ -31,6 +31,10 @@ const router = createRouter({
       path: '/admin',
       component: () => import('@/pages/Admin.vue'),
     },
+    {
+      path: '/profile',
+      component: () => import('@/pages/Profile.vue'),
+    },
   ],
 })
 

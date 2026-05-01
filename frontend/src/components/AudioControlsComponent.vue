@@ -64,15 +64,17 @@
     </div>
   </footer>
 
-  <!-- 全屏歌词详情页 -->
-  <PlayerDetail 
-    :show="showDetail" 
-    :song="songsStore.currentSong"
-    :isPlaying="songsStore.isPlaying"
-    :currentTime="currentTime"
-    @close="showDetail = false"
-    @seek="onSeek"
-  />
+  <!-- 使用 Teleport 将详情页挂载到 body，确保其 z-index 全局生效 -->
+  <Teleport to="body">
+    <PlayerDetail 
+      :show="showDetail" 
+      :song="songsStore.currentSong"
+      :isPlaying="songsStore.isPlaying"
+      :currentTime="currentTime"
+      @close="showDetail = false"
+      @seek="onSeek"
+    />
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -207,7 +209,7 @@ onMounted(() => {
   backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
-  z-index: 2000;
+  z-index: 4000; /* 提升层级，使其高于 PlayerDetail 的遮罩层 */
   display: flex;
   align-items: center;
   justify-content: center;

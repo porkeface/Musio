@@ -1,76 +1,82 @@
 <template>
-  <Transition name="slide-up">
-    <div v-if="show" class="player-detail-card" :style="dynamicBg">
-      <!-- 模糊背景层 -->
-      <div class="blur-bg"></div>
-      
-      <!-- 顶部操作栏 -->
-      <header class="detail-header">
-        <button class="close-btn" @click="$emit('close')">
-          <i class="fa-solid fa-chevron-down"></i>
-        </button>
-        <div class="header-info">
-          <span class="playing-from">正在播放</span>
-          <span class="playlist-name">{{ song?.album || '未知专辑' }}</span>
-        </div>
-        <button class="share-btn"><i class="fa-solid fa-share-nodes"></i></button>
-      </header>
+  <div v-if="show" class="player-detail-wrapper">
+    <!-- 全屏背景模糊遮罩 -->
+    <Transition name="fade">
+      <div v-if="show" class="page-backdrop" @click="$emit('close')"></div>
+    </Transition>
 
-      <main class="detail-body">
-        <!-- 左侧：唱片封面区 -->
-        <div class="cover-section">
-          <div class="vinyl-record" :class="{ 'is-playing': isPlaying }">
-            <div class="vinyl-cover" :style="coverStyle">
-              <i v-if="!hasRealCover" class="fa-solid fa-music"></i>
+    <!-- 详情大卡片 -->
+    <Transition name="slide-up">
+      <div v-if="show" class="player-detail-card" :style="dynamicBg">
+        <div class="blur-bg"></div>
+        
+        <header class="detail-header">
+          <button class="close-btn" @click="$emit('close')">
+            <i class="fa-solid fa-chevron-down"></i>
+          </button>
+          <div class="header-info">
+            <span class="playing-from">正在播放</span>
+            <span class="playlist-name">{{ song?.album || '未知专辑' }}</span>
+          </div>
+          <button class="share-btn"><i class="fa-solid fa-share-nodes"></i></button>
+        </header>
+
+        <main class="detail-body">
+          <div class="cover-section">
+            <div class="vinyl-record" :class="{ 'is-playing': isPlaying }">
+              <div class="vinyl-cover" :style="coverStyle">
+                <i v-if="!hasRealCover" class="fa-solid fa-music"></i>
+              </div>
+            </div>
+            <div class="song-meta">
+              <h1 class="song-title">{{ song?.title }}</h1>
+              <p class="song-artist">{{ song?.artist }}</p>
             </div>
           </div>
-          <div class="song-meta">
-            <h1 class="song-title">{{ song?.title }}</h1>
-            <p class="song-artist">{{ song?.artist }}</p>
-          </div>
-        </div>
 
-        <!-- 右侧：歌词滚动区 -->
-        <div class="lyrics-section" ref="lyricContainer">
-          <!-- 加载状态 -->
-          <div v-if="loadingLyrics" class="lyrics-loading">
-            <i class="fa-solid fa-spinner fa-spin"></i>
-            <span>正在搜索歌词...</span>
-          </div>
-
-          <!-- 歌词内容 -->
-          <div v-else class="lyrics-scroll-wrapper" :style="lyricScrollStyle">
-            <div
-              v-for="(line, index) in lyrics"
-              :key="index"
-              class="lyric-line"
-              :class="{ 'active': currentLineIndex === index }"
-              @click="seekToLyric(line.time)"
-            >
-              {{ line.text }}
+          <div class="lyrics-section" ref="lyricContainer" @scroll="handleUserScroll">
+            <div v-if="loadingLyrics" class="lyrics-status">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              <span>正在搜索歌词...</span>
             </div>
-            <div v-if="lyrics.length === 0" class="no-lyrics">
-              暂无歌词，请享受这段旋律
+
+            <div v-else-if="lyrics.length === 0" class="lyrics-status no-lyrics">
+              <i class="fa-solid fa-comment-slash"></i>
+              <span>暂未找到歌词</span>
+              <p class="sub-hint">享受这一刻的旋律吧</p>
+            </div>
+
+            <div v-else class="lyrics-list">
+              <div class="lyric-spacer"></div>
+              <div
+                v-for="(line, index) in lyrics"
+                :key="index"
+                class="lyric-line"
+                :class="{ 'active': currentLineIndex === index }"
+                @click="seekToLyric(line.time)"
+              >
+                {{ line.text }}
+              </div>
+              <div class="lyric-spacer"></div>
             </div>
           </div>
-        </div>
-      </main>
+        </main>
 
-      <!-- 底部动作条 -->
-      <footer class="detail-footer">
-        <div class="action-row">
-          <button class="action-btn"><i class="fa-regular fa-heart"></i></button>
-          <button class="action-btn"><i class="fa-solid fa-download"></i></button>
-          <button class="action-btn"><i class="fa-solid fa-list-ul"></i></button>
-          <button class="action-btn"><i class="fa-regular fa-comment-dots"></i></button>
-        </div>
-      </footer>
-    </div>
-  </Transition>
+        <footer class="detail-footer">
+          <div class="action-row">
+            <button class="action-btn"><i class="fa-regular fa-heart"></i></button>
+            <button class="action-btn"><i class="fa-solid fa-download"></i></button>
+            <button class="action-btn"><i class="fa-solid fa-list-ul"></i></button>
+            <button class="action-btn"><i class="fa-regular fa-comment-dots"></i></button>
+          </div>
+        </footer>
+      </div>
+    </Transition>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { searchLyrics, parseLRC, getCurrentLyricIndex } from '@/utils/lyrics';
 import type { LyricLine } from '@/utils/lyrics';
 import type { Song } from '@/types/song';
@@ -88,50 +94,57 @@ const lyricContainer = ref<HTMLElement | null>(null);
 const currentLineIndex = ref(-1);
 const lyrics = ref<LyricLine[]>([]);
 const loadingLyrics = ref(false);
+const isUserScrolling = ref(false);
+let scrollTimer: any = null;
 
-// 歌曲变化时加载歌词
 watch(() => props.song, async (newSong) => {
-  if (!newSong) {
-    lyrics.value = [];
-    return;
-  }
-
+  if (!newSong) { lyrics.value = []; return; }
   loadingLyrics.value = true;
   lyrics.value = [];
   currentLineIndex.value = -1;
-
   try {
     const data = await searchLyrics(newSong.title, newSong.artist, newSong.album);
     if (data?.syncedLyrics) {
       lyrics.value = parseLRC(data.syncedLyrics);
     } else if (data?.plainLyrics) {
-      lyrics.value = data.plainLyrics.split('\n').map((text, i) => ({
-        time: i * 3,
-        text
-      }));
+      lyrics.value = data.plainLyrics.split('\n').map((text, i) => ({ time: i * 5, text }));
     }
-  } catch (error) {
-    console.error('歌词加载失败:', error);
-  } finally {
-    loadingLyrics.value = false;
+  } catch (e) { 
+    lyrics.value = []; 
+  } finally { 
+    loadingLyrics.value = false; 
   }
 }, { immediate: true });
 
-// 当前时间变化时更新高亮行
-watch([() => props.currentTime, () => lyrics.value], ([time, currentLyrics]) => {
-  if (!currentLyrics.length) return;
-
-  const newIndex = getCurrentLyricIndex(currentLyrics, time);
+watch(() => props.currentTime, (time) => {
+  if (!lyrics.value.length) return;
+  const newIndex = getCurrentLyricIndex(lyrics.value, time);
   if (newIndex !== currentLineIndex.value) {
     currentLineIndex.value = newIndex;
+    if (!isUserScrolling.value) scrollToActiveLine();
   }
-}, { immediate: true });
-
-const lyricScrollStyle = computed(() => {
-  if (currentLineIndex.value === -1 || !lyrics.value.length) return { transform: 'translateY(150px)' };
-  const offset = currentLineIndex.value * 50 - 150;
-  return { transform: `translateY(-${offset}px)` };
 });
+
+watch(() => props.show, (val) => {
+  if (val) nextTick(() => scrollToActiveLine(false));
+});
+
+const scrollToActiveLine = (smooth = true) => {
+  if (!lyricContainer.value || currentLineIndex.value === -1) return;
+  const container = lyricContainer.value;
+  const lines = container.querySelectorAll('.lyric-line');
+  const activeLine = lines[currentLineIndex.value] as HTMLElement;
+  if (activeLine) {
+    const targetScroll = activeLine.offsetTop - container.offsetHeight / 2 + activeLine.offsetHeight / 2;
+    container.scrollTo({ top: targetScroll, behavior: smooth ? 'smooth' : 'auto' });
+  }
+};
+
+const handleUserScroll = () => {
+  isUserScrolling.value = true;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => { isUserScrolling.value = false; }, 2500);
+};
 
 const seekToLyric = (time: number) => emit('seek', time);
 
@@ -151,6 +164,25 @@ const hasRealCover = ref(false);
 </script>
 
 <style scoped>
+.player-detail-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 全屏模糊背景 */
+.page-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(15px) brightness(0.8);
+  z-index: -1;
+  transition: all 0.5s ease;
+}
+
 .player-detail-card {
   position: fixed;
   bottom: 125px;
@@ -158,15 +190,15 @@ const hasRealCover = ref(false);
   transform: translateX(-50%);
   width: 90%;
   max-width: 1100px;
-  height: calc(100vh - 160px);
-  z-index: 3000;
+  height: calc(100vh - 180px);
   overflow: hidden;
   color: white;
   display: flex;
   flex-direction: column;
   border-radius: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+  z-index: 3001;
 }
 
 .blur-bg {
@@ -219,26 +251,38 @@ const hasRealCover = ref(false);
 .song-title { font-size: 26px; margin-bottom: 6px; }
 .song-artist { font-size: 16px; color: rgba(255, 255, 255, 0.5); }
 
-/* 歌词区样式 */
 .lyrics-section {
+  height: 90%;
+  overflow-y: auto;
   position: relative;
-  height: 380px;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+  padding: 0 20px;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+  scrollbar-width: none;
 }
+.lyrics-section::-webkit-scrollbar { display: none; }
 
-.lyrics-scroll-wrapper { transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+.lyrics-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  color: rgba(255, 255, 255, 0.4);
+}
+.lyrics-status i { font-size: 32px; }
+.lyrics-status span { font-size: 16px; font-weight: 500; }
+.no-lyrics { opacity: 0.6; }
+.sub-hint { font-size: 13px; color: rgba(255, 255, 255, 0.3); margin: 0; }
+
+.lyrics-list { display: flex; flex-direction: column; }
+.lyric-spacer { height: 160px; }
 .lyric-line {
-  height: 50px; line-height: 50px; font-size: 18px;
+  height: 44px; line-height: 44px; font-size: 18px;
   color: rgba(255, 255, 255, 0.3); cursor: pointer; transition: all 0.4s;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.lyric-line.active { color: white; font-size: 22px; font-weight: 700; }
-
-.lyrics-loading {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  height: 100%; gap: 12px; color: rgba(255, 255, 255, 0.5);
-}
+.lyric-line.active { color: white; font-size: 22px; font-weight: 700; text-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
 
 .detail-footer { height: 80px; display: flex; align-items: center; justify-content: center; }
 .action-row { display: flex; gap: 40px; }
@@ -248,15 +292,17 @@ const hasRealCover = ref(false);
 }
 .action-btn:hover { color: white; transform: scale(1.1); }
 
-/* 动画适配 */
-.slide-up-enter-active, .slide-up-leave-active { transition: all 0.6s cubic-bezier(0.32, 0.72, 0, 1); }
+/* 过渡动画 */
+.fade-enter-active, .fade-leave-active { transition: opacity 0.5s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+.slide-up-enter-active, .slide-up-leave-active { transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
 .slide-up-enter-from, .slide-up-leave-to { transform: translateX(-50%) translateY(110%); opacity: 0; }
 .slide-up-enter-to, .slide-up-leave-from { transform: translateX(-50%) translateY(0); opacity: 1; }
 
 @media (max-width: 900px) {
   .detail-body { grid-template-columns: 1fr; gap: 20px; }
   .vinyl-record { width: 200px; height: 200px; }
-  .lyrics-section { height: 200px; }
-  .player-detail-card { height: 80vh; bottom: 100px; }
+  .lyrics-section { height: 300px; }
 }
 </style>

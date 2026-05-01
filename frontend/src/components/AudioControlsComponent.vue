@@ -9,8 +9,8 @@
     ></audio>
 
     <div class="player-content" v-if="songsStore.currentSong">
-      <!-- 左侧：歌曲信息 -->
-      <div class="song-info">
+      <!-- 左侧：歌曲信息 (点击打开详情页) -->
+      <div class="song-info" @click="showDetail = true">
         <div class="mini-cover" :style="getCoverStyle(songsStore.currentSong)">
           <i class="fa-solid fa-music"></i>
         </div>
@@ -18,7 +18,7 @@
           <div class="title">{{ songsStore.currentSong.title }}</div>
           <div class="artist">{{ songsStore.currentSong.artist }}</div>
         </div>
-        <button class="like-btn" @click="songsStore.toggleLike(songsStore.currentSong.id)">
+        <button class="like-btn" @click.stop="songsStore.toggleLike(songsStore.currentSong.id)">
           <i :class="songsStore.currentSong.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
         </button>
       </div>
@@ -63,11 +63,22 @@
       选择一首歌曲开始享受音乐
     </div>
   </footer>
+
+  <!-- 全屏歌词详情页 -->
+  <PlayerDetail 
+    :show="showDetail" 
+    :song="songsStore.currentSong"
+    :isPlaying="songsStore.isPlaying"
+    :currentTime="currentTime"
+    @close="showDetail = false"
+    @seek="onSeek"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
+import PlayerDetail from './PlayerDetail.vue';
 import type { Song } from '@/types/song';
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
@@ -77,6 +88,7 @@ const songsStore = useSongsStore();
 const currentTime = ref(0);
 const duration = ref(0);
 const volume = ref(0.7);
+const showDetail = ref(false);
 
 // 计算属性
 const progressPercent = computed(() => {
@@ -144,12 +156,16 @@ const seek = (e: MouseEvent) => {
   }
 };
 
+const onSeek = (time: number) => {
+  if (audioPlayer.value) {
+    audioPlayer.value.currentTime = time;
+  }
+};
+
 // 监听
-watch(() => songsStore.currentSong, (newSong, oldSong) => {
+watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
-    // 强制重新加载音频源
     audioPlayer.value.load();
-    // 确保音频源更新后再播放
     setTimeout(() => {
       audioPlayer.value?.play().catch(() => {});
     }, 100);
@@ -220,6 +236,14 @@ onMounted(() => {
   gap: 15px;
   width: 250px;
   flex-shrink: 0;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 12px;
+  transition: background 0.3s;
+}
+
+.song-info:hover {
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .mini-cover {

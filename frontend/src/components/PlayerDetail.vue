@@ -32,9 +32,16 @@
 
         <!-- 右侧：歌词滚动区 -->
         <div class="lyrics-section" ref="lyricContainer">
-          <div class="lyrics-scroll-wrapper" :style="lyricScrollStyle">
-            <div 
-              v-for="(line, index) in parsedLyrics" 
+          <!-- 加载状态 -->
+          <div v-if="loadingLyrics" class="lyrics-loading">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>正在搜索歌词...</span>
+          </div>
+
+          <!-- 歌词内容 -->
+          <div v-else class="lyrics-scroll-wrapper" :style="lyricScrollStyle">
+            <div
+              v-for="(line, index) in lyrics"
               :key="index"
               class="lyric-line"
               :class="{ 'active': currentLineIndex === index }"
@@ -42,7 +49,7 @@
             >
               {{ line.text }}
             </div>
-            <div v-if="parsedLyrics.length === 0" class="no-lyrics">
+            <div v-if="lyrics.length === 0" class="no-lyrics">
               暂无歌词，请享受这段旋律
             </div>
           </div>
@@ -64,6 +71,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { searchLyrics, parseLRC, getCurrentLyricIndex } from '@/utils/lyrics';
+import type { LyricLine } from '@/utils/lyrics';
 import type { Song } from '@/types/song';
 
 const props = defineProps<{
@@ -77,44 +86,51 @@ const emit = defineEmits(['close', 'seek']);
 
 const lyricContainer = ref<HTMLElement | null>(null);
 const currentLineIndex = ref(-1);
+const lyrics = ref<LyricLine[]>([]);
+const loadingLyrics = ref(false);
 
-const rawLyrics = `
-[00:00.00]Musio - 悦动你的灵魂
-[00:02.00]当前播放：{{title}}
-[00:04.00]歌手：{{artist}}
-[00:08.00]此生若能得幸福安稳
-[00:12.00]谁又愿颠沛流离
-[00:16.00]在旋律的海洋里
-[00:20.00]寻找属于你的那一抹光
-[00:25.00]音乐是灵魂的避难所
-[00:30.00]让每一份情感都有处安放
-[00:35.00]......
-[00:40.00]欢迎使用 Musio 播放器
-`;
-
-const parsedLyrics = computed(() => {
-  if (!props.song) return [];
-  let lrc = rawLyrics.replace('{{title}}', props.song.title).replace('{{artist}}', props.song.artist);
-  const lines = lrc.split('\n');
-  const result = [];
-  const timeExp = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/;
-  for (const line of lines) {
-    const match = timeExp.exec(line);
-    if (match) {
-      const time = parseInt(match[1]) * 60 + parseInt(match[2]) + parseInt(match[3]) / 100;
-      const text = line.replace(timeExp, '').trim();
-      if (text) result.push({ time, text });
-    }
+// 歌曲变化时加载歌词
+watch(() => props.song, async (newSong) => {
+  if (!newSong) {
+    lyrics.value = [];
+    return;
   }
-  return result;
-});
 
+  loadingLyrics.value = true;
+  lyrics.value = [];
+  currentLineIndex.value = -1;
+
+  try {
+    const data = await searchLyrics(
+      newSong.title,
+      newSong.artist,
+      newSong.album
+    );
+
+    if (data?.syncedLyrics) {
+      lyrics.value = parseLRC(data.syncedLyrics);
+    } else if (data?.plainLyrics) {
+      // 降级为纯文本歌词（无时间戳）
+      lyrics.value = data.plainLyrics.split('\n').map((text, i) => ({
+        time: i * 3,
+        text
+      }));
+    }
+  } catch (error) {
+    console.error('歌词加载失败:', error);
+  } finally {
+    loadingLyrics.value = false;
+  }
+}, { immediate: true });
+
+// 当前时间变化时更新高亮行
 watch(() => props.currentTime, (time) => {
-  const index = parsedLyrics.value.findIndex((line, i) => {
-    const nextLine = parsedLyrics.value[i + 1];
-    return time >= line.time && (!nextLine || time < nextLine.time);
-  });
-  if (index !== -1) currentLineIndex.value = index;
+  if (!lyrics.value.length) return;
+
+  const newIndex = getCurrentLyricIndex(lyrics.value, time);
+  if (newIndex !== currentLineIndex.value) {
+    currentLineIndex.value = newIndex;
+  }
 });
 
 const lyricScrollStyle = computed(() => {
@@ -251,6 +267,20 @@ const hasRealCover = ref(false);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lyric-line.active { color: white; font-size: 22px; font-weight: 700; }
+
+.lyrics-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.lyrics-loading i {
+  font-size: 24px;
+}
 
 .detail-footer {
   height: 80px;

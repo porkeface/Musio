@@ -73,6 +73,11 @@ export async function searchLyrics(
   duration?: number
 ): Promise<LyricData | null> {
   try {
+    // 如果没有 artistName，直接使用搜索 API
+    if (!artistName) {
+      return await searchLyricsFallback(trackName, '');
+    }
+
     const params = new URLSearchParams({
       track_name: trackName,
       artist_name: artistName
@@ -89,6 +94,12 @@ export async function searchLyrics(
     }
 
     const data = await response.json();
+
+    // 如果精确匹配没有返回歌词，降级到搜索
+    if (!data.syncedLyrics && !data.plainLyrics) {
+      return await searchLyricsFallback(trackName, artistName);
+    }
+
     return data;
 
   } catch (error) {
@@ -105,15 +116,16 @@ async function searchLyricsFallback(
   artistName: string
 ): Promise<LyricData | null> {
   try {
-    const query = `${trackName} ${artistName}`.trim();
+    const query = artistName ? `${trackName} ${artistName}`.trim() : trackName;
     const response = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
 
     if (!response.ok) return null;
 
     const results = await response.json();
     if (results.length > 0) {
-      // 返回第一个结果
-      return results[0];
+      // 优先选择有 syncedLyrics 的结果
+      const syncedResult = results.find((r: LyricData) => r.syncedLyrics);
+      return syncedResult || results[0];
     }
 
     return null;

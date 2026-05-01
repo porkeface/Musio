@@ -101,16 +101,10 @@ watch(() => props.song, async (newSong) => {
   currentLineIndex.value = -1;
 
   try {
-    const data = await searchLyrics(
-      newSong.title,
-      newSong.artist,
-      newSong.album
-    );
-
+    const data = await searchLyrics(newSong.title, newSong.artist, newSong.album);
     if (data?.syncedLyrics) {
       lyrics.value = parseLRC(data.syncedLyrics);
     } else if (data?.plainLyrics) {
-      // 降级为纯文本歌词（无时间戳）
       lyrics.value = data.plainLyrics.split('\n').map((text, i) => ({
         time: i * 3,
         text
@@ -124,18 +118,18 @@ watch(() => props.song, async (newSong) => {
 }, { immediate: true });
 
 // 当前时间变化时更新高亮行
-watch(() => props.currentTime, (time) => {
-  if (!lyrics.value.length) return;
+watch([() => props.currentTime, () => lyrics.value], ([time, currentLyrics]) => {
+  if (!currentLyrics.length) return;
 
-  const newIndex = getCurrentLyricIndex(lyrics.value, time);
+  const newIndex = getCurrentLyricIndex(currentLyrics, time);
   if (newIndex !== currentLineIndex.value) {
     currentLineIndex.value = newIndex;
   }
-});
+}, { immediate: true });
 
 const lyricScrollStyle = computed(() => {
-  if (currentLineIndex.value === -1) return {};
-  const offset = currentLineIndex.value * 50 - 120;
+  if (currentLineIndex.value === -1 || !lyrics.value.length) return { transform: 'translateY(150px)' };
+  const offset = currentLineIndex.value * 50 - 150;
   return { transform: `translateY(-${offset}px)` };
 });
 
@@ -159,7 +153,7 @@ const hasRealCover = ref(false);
 <style scoped>
 .player-detail-card {
   position: fixed;
-  bottom: 125px; /* 在播放条上方 */
+  bottom: 125px;
   left: 50%;
   transform: translateX(-50%);
   width: 90%;
@@ -191,14 +185,9 @@ const hasRealCover = ref(false);
 }
 
 .close-btn, .share-btn {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 22px;
-  cursor: pointer;
-  transition: 0.3s;
+  background: none; border: none; color: rgba(255, 255, 255, 0.5);
+  font-size: 22px; cursor: pointer; transition: 0.3s;
 }
-
 .close-btn:hover { transform: translateY(3px); color: white; }
 
 .header-info { text-align: center; }
@@ -215,36 +204,13 @@ const hasRealCover = ref(false);
   min-height: 0;
 }
 
-/* 左侧：封面 */
-.cover-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
+.cover-section { display: flex; flex-direction: column; align-items: center; }
 .vinyl-record {
-  width: 320px;
-  height: 320px;
-  background: #111;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
-  border: 8px solid rgba(255, 255, 255, 0.05);
+  width: 320px; height: 320px; background: #111; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; position: relative;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4); border: 8px solid rgba(255, 255, 255, 0.05);
 }
-
-.vinyl-cover {
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
+.vinyl-cover { width: 200px; height: 200px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .vinyl-cover i { font-size: 60px; color: white; }
 .is-playing { animation: rotate 20s linear infinite; }
 @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -253,9 +219,10 @@ const hasRealCover = ref(false);
 .song-title { font-size: 26px; margin-bottom: 6px; }
 .song-artist { font-size: 16px; color: rgba(255, 255, 255, 0.5); }
 
-/* 右侧：歌词 */
+/* 歌词区样式 */
 .lyrics-section {
-  height: 350px;
+  position: relative;
+  height: 380px;
   overflow: hidden;
   mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
 }
@@ -263,33 +230,17 @@ const hasRealCover = ref(false);
 .lyrics-scroll-wrapper { transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
 .lyric-line {
   height: 50px; line-height: 50px; font-size: 18px;
-  color: rgba(255, 255, 255, 0.3); cursor: pointer; transition: 0.4s;
+  color: rgba(255, 255, 255, 0.3); cursor: pointer; transition: all 0.4s;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lyric-line.active { color: white; font-size: 22px; font-weight: 700; }
 
 .lyrics-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; gap: 12px; color: rgba(255, 255, 255, 0.5);
 }
 
-.lyrics-loading i {
-  font-size: 24px;
-}
-
-.detail-footer {
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 30px;
-}
-
+.detail-footer { height: 80px; display: flex; align-items: center; justify-content: center; }
 .action-row { display: flex; gap: 40px; }
 .action-btn {
   background: none; border: none; color: rgba(255, 255, 255, 0.5);
@@ -297,25 +248,14 @@ const hasRealCover = ref(false);
 }
 .action-btn:hover { color: white; transform: scale(1.1); }
 
-/* 动画适配中心定位 */
-.slide-up-enter-active, .slide-up-leave-active {
-  transition: all 0.6s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.slide-up-enter-from, .slide-up-leave-to {
-  transform: translateX(-50%) translateY(110%);
-  opacity: 0;
-}
-
-.slide-up-enter-to, .slide-up-leave-from {
-  transform: translateX(-50%) translateY(0);
-  opacity: 1;
-}
+/* 动画适配 */
+.slide-up-enter-active, .slide-up-leave-active { transition: all 0.6s cubic-bezier(0.32, 0.72, 0, 1); }
+.slide-up-enter-from, .slide-up-leave-to { transform: translateX(-50%) translateY(110%); opacity: 0; }
+.slide-up-enter-to, .slide-up-leave-from { transform: translateX(-50%) translateY(0); opacity: 1; }
 
 @media (max-width: 900px) {
   .detail-body { grid-template-columns: 1fr; gap: 20px; }
   .vinyl-record { width: 200px; height: 200px; }
-  .vinyl-cover { width: 130px; height: 130px; }
   .lyrics-section { height: 200px; }
   .player-detail-card { height: 80vh; bottom: 100px; }
 }

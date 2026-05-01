@@ -1,30 +1,44 @@
 <template>
-  <BaseLayout :background-color="'rgba(127, 133, 127, 0.4)'" :padding="'10px'">
+  <BaseLayout body-width="1000px" body-padding="30px">
     <div class="top-bar">
-      <span>属于你の歌单</span>
+      <h2 class="section-title">
+        <i class="fa-solid fa-layer-group"></i>
+        属于你の歌单
+      </h2>
       <div class="control">
-        <button @click="createSonglist()">
+        <button class="plain-icon-btn" title="创建歌单" @click="createSonglist()">
           <i class="fa-regular fa-plus"></i>
         </button>
-
-        <button>
+        <button class="plain-icon-btn" title="导入歌单">
           <i class="fa-solid fa-right-from-bracket"></i>
         </button>
       </div>
     </div>
-    <div class="item-group" v-for="(group, index) in songlistGroups" :key="index">
-      <div v-for="songlist in group" :key="songlist.id" class="item-container">
-        <RouterLink :to="`/playlists/${songlist.id}`" class="item">
-          {{ songlist.name }}
+
+    <!-- 平铺展示歌单网格 -->
+    <div class="playlist-grid">
+      <div v-for="songlist in allSonglists" :key="songlist.id" class="playlist-card-wrapper">
+        <RouterLink :to="`/playlists/${songlist.id}`" class="playlist-card">
+          <div class="playlist-cover">
+            <i class="fa-solid fa-compact-disc"></i>
+            <div class="card-overlay">
+              <i class="fa-solid fa-play"></i>
+            </div>
+          </div>
+          <div class="playlist-info">
+            <span class="playlist-name">{{ songlist.name }}</span>
+            <span class="playlist-meta">歌单 · 共有 0 首歌曲</span>
+          </div>
         </RouterLink>
       </div>
     </div>
+
     <SonglistModal :isOpen="showModal" @update:isOpen="showModal = $event" @confirm="handleConfirmAdd" />
   </BaseLayout>
 </template>
 
 <script setup lang="ts" name="Playlists">
-import { RouterLink} from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { ref, computed, onMounted } from 'vue';
 import { useSonglistsStore } from '@/store/songlists';
 import SonglistModal from '@/components/SongListModal.vue'
@@ -33,98 +47,172 @@ import BaseLayout from '@/components/BaseLayout.vue';
 const songlistsStore = useSonglistsStore();
 const showModal = ref(false);
 
-// 从 Pinia Store 中获取歌单分组
-const songlistGroups = computed(() => songlistsStore.songlistGroups);
+// 扁平化所有歌单
+const allSonglists = computed(() => {
+  return songlistsStore.songlistGroups.flat();
+});
 
 onMounted(() => {
   songlistsStore.fetchSonglists();
 });
 
-// 创建新歌单
 const createSonglist = () => {
   showModal.value = true;
 };
 
 const handleConfirmAdd = (name: string) => {
-  console.log('SongList.vue: handleConfirmAdd called with', name);
   songlistsStore.addSonglist(name);
 };
 </script>
 
 <style scoped>
-.top-bar{
+.top-bar {
   display: flex;
   width: 100%;
   align-items: center;
+  justify-content: space-between;
+  margin-bottom: 30px;
+  padding: 0 10px;
 }
-span{
-  font-size: 20px;
-  color: white;
-  margin-left: 10px;
-}
-.control{
-  display: flex;
-  margin-left: auto;
-  gap: 15px;
-  padding: 5px;
-  margin-right:20px;
-  font-size: 20px;
-  cursor: pointer;
-  /* background-color: blue; */
-}
-i:hover {
-  border-radius: 3px;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
-  color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
-} 
 
-button{
+.section-title {
+  font-size: 22px;
+  color: white;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.section-title i {
+  color: #ff9b9b;
+}
+
+.control {
+  display: flex;
+  gap: 15px;
+}
+
+.plain-icon-btn {
   background: none;
   border: none;
   color: white;
-}
-.item-group{
-  width: 100% ;
-  display: flex;
-  flex-direction: row;
-  gap: 15px;
-  justify-content: center;
-  padding: 5px 0;
-}
-
-.item-container {
-  flex: 1;
+  font-size: 22px;
+  cursor: pointer;
+  transition: all 0.3s;
   display: flex;
   align-items: center;
+  justify-content: center;
+  padding: 5px;
 }
 
-.item {
+.plain-icon-btn:hover {
+  color: rgba(255, 255, 255, 0.6);
+  transform: scale(1.2);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+/* 歌单网格 */
+.playlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 24px;
   width: 100%;
-  border-radius: 10px;
-  text-align: center;
-  line-height: 100px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s ease;
-  background-color: rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(5px);
-}
-a{
-    text-decoration: none; /* 去掉下划线 */
-    color: black; /* 链接颜色 */
-}
-a:hover {
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); /* 鼠标悬停时的阴影效果 */
-    background-color: rgba(255, 255, 255, 0.6); /* 鼠标悬停时的背景颜色 */
-} 
-
-@media (orientation: portrait) {
-.control{
-  gap: 0px;
-  margin-right:0px; ;
-}
-}
-span{
-  margin-left: 5px;
 }
 
+.playlist-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 16px;
+  text-decoration: none;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.playlist-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-10px);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+}
+
+.playlist-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.playlist-cover i.fa-compact-disc {
+  font-size: 60px;
+  color: white;
+  opacity: 0.8;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.1));
+}
+
+.card-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.3s;
+}
+
+.card-overlay i.fa-play {
+  font-size: 30px;
+  color: white;
+  transform: scale(0.8);
+  transition: all 0.3s;
+}
+
+.playlist-card:hover .card-overlay {
+  opacity: 1;
+}
+
+.playlist-card:hover .card-overlay i {
+  transform: scale(1);
+}
+
+.playlist-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.playlist-name {
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playlist-meta {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .playlist-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+  }
+  .playlist-card {
+    padding: 12px;
+  }
+}
 </style>

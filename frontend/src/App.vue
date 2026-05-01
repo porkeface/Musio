@@ -7,7 +7,7 @@
   <header class="header">
     <nav id="nav">
       <div id="nav-name">
-        <a href="">陈彬彬の歌单</a>
+        <RouterLink to="/admin">陈彬彬の歌单</RouterLink>
       </div>
       <div id="nav-cat">
         <ul>

@@ -1,5 +1,5 @@
 <template>
-  <BaseLayout body-width="fit-content" body-padding="25px 5px">
+  <BaseLayout body-width="fit-content" body-padding="25px 15px">
     <BaseSongList />
   </BaseLayout>
 </template>

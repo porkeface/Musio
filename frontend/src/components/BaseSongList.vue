@@ -1,41 +1,78 @@
 <template>
-  <main class="song-list">
-    <div v-if="showPlaceholder && songs.length === 0" class="song-item">暂无歌曲</div>
-    <div v-for="song in songs" :key="song.id" class="song-item" @click="handleItemClick($event, song)">
-      <span class="song-title">{{ song.title }}-{{ song.artist }}</span>
-      <div class="controls">
-        <slot name="controls" :song="song">
-          <!-- 默认controls内容 -->
-          <button class="favorite-btn" :class="{ 'is-liked': song.is_liked }" @click.stop="handleToggleLike(song)">
-            <i :class="song.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
-          </button>
-          <button class="favorite-btn" @click.stop="showPlaylistPicker(song)">
-            <i class="fa-regular fa-plus"></i>
-          </button>
-        </slot>
+  <div class="base-song-list-wrapper">
+    <div v-if="showPlaceholder && songs.length === 0" class="empty-list">
+      <i class="fa-solid fa-compact-disc"></i>
+      <span>暂无曲目</span>
+    </div>
+
+    <div class="song-list">
+      <div 
+        v-for="(song, index) in songs" 
+        :key="song.id" 
+        class="song-row"
+        :class="{ 'is-playing': songsStore.currentSong?.id === song.id }"
+        @click="handleItemClick($event, song)"
+      >
+        <!-- 序号 / 播放动画 -->
+        <div class="song-idx">
+          <span v-if="songsStore.currentSong?.id !== song.id">{{ (index + 1).toString().padStart(2, '0') }}</span>
+          <div v-else class="playing-bars">
+            <i></i><i></i><i></i>
+          </div>
+        </div>
+
+        <!-- 歌曲详情 (双行展示) -->
+        <div class="song-info">
+          <div class="song-title">{{ song.title }}</div>
+          <div class="song-artist">{{ song.artist }}</div>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="controls">
+          <slot name="controls" :song="song">
+            <button 
+              class="icon-btn favorite-btn" 
+              :class="{ 'active': song.is_liked }" 
+              @click.stop="handleToggleLike(song)"
+            >
+              <i :class="song.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+            </button>
+            <button class="icon-btn" @click.stop="showPlaylistPicker(song)">
+              <i class="fa-regular fa-plus"></i>
+            </button>
+          </slot>
+        </div>
       </div>
     </div>
 
-    <!-- 歌单选择弹窗 -->
-    <div v-if="showPlaylistModal" class="modal-overlay" @click="showPlaylistModal = false">
-      <div class="modal-content" @click.stop>
-        <div class="modal-header">
-          <h3>添加到歌单</h3>
-          <button class="close-icon" @click="showPlaylistModal = false">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-        <div class="modal-body">
-          <div v-if="songlists.length === 0" class="empty-tip">暂无歌单，请先创建歌单</div>
-          <div v-else class="playlist-list">
-            <div v-for="list in songlists" :key="list.id" class="playlist-item" @click="addToPlaylist(list.id)">
-              {{ list.name }}
+    <!-- 使用 Teleport 挂载到 body -->
+    <Teleport to="body">
+      <div v-if="showPlaylistModal" class="modal-overlay" @click="showPlaylistModal = false">
+        <div class="modal-content" @click.stop>
+          <div class="modal-header">
+            <h3>添加到歌单</h3>
+            <button class="close-icon" @click="showPlaylistModal = false">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div v-if="songlists.length === 0" class="empty-tip">暂无歌单，请先创建</div>
+            <div v-else class="playlist-scroller">
+              <div 
+                v-for="list in songlists" 
+                :key="list.id" 
+                class="playlist-option" 
+                @click="addToPlaylist(list.id)"
+              >
+                <div class="playlist-icon"><i class="fa-solid fa-music"></i></div>
+                <span>{{ list.name }}</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </main>
+    </Teleport>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -56,7 +93,10 @@ const songsStore = useSongsStore();
 const songlistsStore = useSonglistsStore();
 
 const songs = computed(() => songsStore.songs);
-const songlists = computed(() => songlistsStore.songlists);
+const songlists = computed(() => {
+  const groups = songlistsStore.songlistGroups;
+  return Array.isArray(groups[0]) ? groups.flat() : groups;
+});
 
 const showPlaylistModal = ref(false);
 const selectedSong = ref<Song | null>(null);
@@ -72,161 +112,214 @@ const playSong = (song: Song) => {
 
 const handleItemClick = (event: MouseEvent, song: Song) => {
   const songControls = (event.target as HTMLElement).closest('.controls');
-  if (!songControls) {
-    playSong(song);
-  }
+  if (!songControls) playSong(song);
 };
 
-// 切换喜欢状态
 const handleToggleLike = async (song: Song) => {
   await songsStore.toggleLike(song.id);
 };
 
-// 显示歌单选择器
 const showPlaylistPicker = (song: Song) => {
   selectedSong.value = song;
   showPlaylistModal.value = true;
 };
 
-// 添加到选中的歌单
 const addToPlaylist = async (playlistId: string) => {
   if (selectedSong.value) {
     const success = await songlistsStore.addSongToPlaylist(playlistId, selectedSong.value.id);
-    if (success) {
-      alert(`已添加到歌单`);
-    } else {
-      alert(`添加失败`);
-    }
+    if (success) showPlaylistModal.value = false;
   }
-  showPlaylistModal.value = false;
-  selectedSong.value = null;
 };
 
-defineExpose({
-  songs,
-  playSong,
-  handleItemClick
-});
+defineExpose({ songs, playSong, handleItemClick });
 </script>
 
 <style scoped>
+.base-song-list-wrapper {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
 .song-list {
   display: flex;
   flex-direction: column;
-  row-gap: 10px;
-  width: 30vw;
-  margin: 0 auto;
-  padding: 15px 25px;
-  height: calc(100vh - 180px);
+  gap: 8px;
+  width: 100%;
+  max-height: calc(100vh - 220px);
   overflow-y: auto;
-  background: transparent;
-
-  /* 统一滚动条风格 */
-  --scrollbar-track-color: transparent;
-  --scrollbar-thumb-color: rgba(255, 255, 255, 0.1);
+  padding-right: 10px; /* 增加内边距为滚动条留位 */
+  box-sizing: border-box; /* 关键：确保 padding 不会增加容器的总宽度 */
 }
 
+
+/* 极简滚动条 */
 .song-list::-webkit-scrollbar {
-  width: 5px;
+  width: 4px;
 }
-
 .song-list::-webkit-scrollbar-track {
-  background: var(--scrollbar-track-color);
+  background: transparent;
 }
-
 .song-list::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb-color);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
 }
-
-.song-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(5px);
-  padding: 12px 20px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+.song-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 
-.song-item:hover {
-  background-color: rgba(255, 255, 255, 0.15);
-  transform: translateX(4px);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+.song-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.song-row:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateX(8px);
+}
+
+.song-row.is-playing {
+  background: rgba(255, 107, 107, 0.1);
+  border-color: rgba(255, 107, 107, 0.2);
+}
+
+.song-idx {
+  width: 40px;
+  font-family: monospace;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.25);
+  font-weight: bold;
+}
+
+.song-row.is-playing .song-idx {
+  color: #ff6b6b;
+}
+
+.song-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .song-title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
+}
+
+.song-artist {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-row.is-playing .song-title {
+  color: #ff6b6b;
 }
 
 .controls {
   display: flex;
-  gap: 10px;
+  gap: 12px;
+  margin-left: 20px;
 }
 
-.favorite-btn {
-  background: rgba(255, 255, 255, 0.05);
+.icon-btn {
+  background: none;
   border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 16px;
   cursor: pointer;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  transition: 0.3s;
+  padding: 5px;
 }
 
-.favorite-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
+.icon-btn:hover {
   color: #fff;
-  transform: scale(1.1);
+  transform: scale(1.15);
 }
 
-.favorite-btn.is-liked {
+.favorite-btn.active {
   color: #ff6b6b;
-  background: rgba(255, 107, 107, 0.1);
 }
 
-/* 弹窗样式调整为统一风格 */
+/* 播放中动效 */
+.playing-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.playing-bars i {
+  width: 2.5px;
+  background: #ff6b6b;
+  animation: equalize 0.8s infinite;
+}
+.playing-bars i:nth-child(2) { animation-delay: 0.2s; }
+.playing-bars i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes equalize {
+  0% { height: 4px; } 50% { height: 14px; } 100% { height: 4px; }
+}
+
+.empty-list {
+  padding: 60px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  color: rgba(255, 255, 255, 0.2);
+}
+.empty-list i { font-size: 40px; }
+
+/* 弹窗优化 */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px); display: flex; align-items: center;
+  justify-content: center; z-index: 10000;
+}
+
 .modal-content {
+  background: rgba(30, 30, 30, 0.9);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 30px; border-radius: 24px;
+  width: 360px; color: #fff;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+.playlist-scroller {
+  max-height: 300px; overflow-y: auto;
+  margin-top: 20px; display: flex; flex-direction: column; gap: 8px;
+}
+
+.playlist-option {
+  display: flex; align-items: center; gap: 15px;
+  padding: 12px 16px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer; transition: 0.3s;
+}
+
+.playlist-option:hover {
   background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(25px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 30px;
-  border-radius: 24px;
-  width: 340px;
-  color: #fff;
+  transform: scale(1.02);
 }
 
-.modal-header h3 { color: #fff; }
-
-.playlist-item {
-  padding: 14px;
-  border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.1);
+.playlist-icon {
+  width: 40px; height: 40px; border-radius: 8px;
+  background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+  display: flex; align-items: center; justify-content: center;
   color: #fff;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin-bottom: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.playlist-item:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
 }
 </style>

@@ -46,19 +46,19 @@
               </button>
               <ul v-show="showDrop">
                 <li>
-                  <button type="button">
+                  <button type="button" @click="setTheme('light'); showDrop = false">
                     <i class="fal fa-sun down"></i>
                     <span>Light</span>
                   </button>
                 </li>
                 <li>
-                  <button type="button">
+                  <button type="button" @click="setTheme('dark'); showDrop = false">
                     <i class="fal fa-moon down"></i>
                     <span>Dark</span>
                   </button>
                 </li>
                 <li>
-                  <button type="button">
+                  <button type="button" @click="setTheme('auto'); showDrop = false">
                     <i class="fas fa-adjust"></i>
                     <span>Auto</span>
                   </button>
@@ -75,6 +75,8 @@
     </main>
 
     <AudioControlsComponent />
+    <KeyboardHelp />
+    <PlayQueue />
   </template>
 
   <template v-else>
@@ -86,12 +88,17 @@
 // 确保路径正确，且文件名大小写匹配
 import Glimmer from '@/components/Glimmer.vue';
 import AudioControlsComponent from '@/components/AudioControlsComponent.vue';
+import KeyboardHelp from '@/components/KeyboardHelp.vue';
+import PlayQueue from '@/components/PlayQueue.vue';
 
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { RouterView, RouterLink, useRouter, useRoute } from 'vue-router';
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
+import { useTheme } from '@/composables/useTheme';
 
 const router = useRouter();
 const route = useRoute();
+const { setTheme } = useTheme();
 
 const isAdminRoute = computed(() => route.path.startsWith('/admin'));
 
@@ -160,6 +167,8 @@ const handleScroll = () => {
     scrollTicking = false;
   });
 };
+
+useKeyboardShortcuts();
 
 onMounted(() => {
   document.addEventListener('click', handleGlobalClick);

@@ -162,7 +162,7 @@ const handleDeletePlaylist = async () => {
 .back-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--text-secondary);
   font-size: 20px;
   cursor: pointer;
   padding: 8px;
@@ -170,7 +170,7 @@ const handleDeletePlaylist = async () => {
 }
 
 .back-btn:hover {
-  color: white;
+  color: var(--text-primary);
   transform: translateX(-2px);
 }
 
@@ -200,7 +200,7 @@ const handleDeletePlaylist = async () => {
 .main-title {
   font-size: 22px;
   font-weight: 800;
-  color: white;
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -209,7 +209,7 @@ const handleDeletePlaylist = async () => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
 }
 
 .hero-actions {
@@ -249,11 +249,11 @@ const handleDeletePlaylist = async () => {
 .list-header {
   display: flex;
   padding: 15px 24px;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border);
 }
 
 /* 独立滚动的列表容器 */
@@ -272,12 +272,12 @@ const handleDeletePlaylist = async () => {
 }
 
 .song-list-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--border);
   border-radius: 10px;
 }
 
 .song-list-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 .song-list {
@@ -293,12 +293,12 @@ const handleDeletePlaylist = async () => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-secondary);
 }
 
 .song-row:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: white;
+  color: var(--text-primary);
 }
 
 .song-row.is-playing {
@@ -367,7 +367,7 @@ const handleDeletePlaylist = async () => {
 .action-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
   transition: 0.3s;
@@ -386,7 +386,7 @@ const handleDeletePlaylist = async () => {
 .empty-tip {
   padding: 100px 0;
   text-align: center;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--text-muted);
 }
 
 .empty-tip i {
@@ -396,7 +396,7 @@ const handleDeletePlaylist = async () => {
 
 .sub-tip {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.15);
+  color: var(--text-muted);
   margin-top: 8px;
 }
 

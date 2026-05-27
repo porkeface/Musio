@@ -161,22 +161,22 @@ defineExpose({ songs, playSong, handleItemClick });
   background: transparent;
 }
 .song-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--border);
   border-radius: 10px;
 }
 .song-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 .song-row {
   display: flex;
   align-items: center;
   padding: 10px 20px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface);
   border-radius: 14px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
 }
 
 .song-row:hover {
@@ -193,7 +193,7 @@ defineExpose({ songs, playSong, handleItemClick });
   width: 40px;
   font-family: monospace;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.25);
+  color: var(--text-muted);
   font-weight: bold;
 }
 
@@ -210,7 +210,7 @@ defineExpose({ songs, playSong, handleItemClick });
 }
 
 .song-title {
-  color: #fff;
+  color: var(--text-primary);
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
@@ -219,7 +219,7 @@ defineExpose({ songs, playSong, handleItemClick });
 }
 
 .song-artist {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-secondary);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
@@ -239,7 +239,7 @@ defineExpose({ songs, playSong, handleItemClick });
 .icon-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
   transition: 0.3s;
@@ -247,7 +247,7 @@ defineExpose({ songs, playSong, handleItemClick });
 }
 
 .icon-btn:hover {
-  color: #fff;
+  color: var(--text-primary);
   transform: scale(1.15);
 }
 
@@ -279,7 +279,7 @@ defineExpose({ songs, playSong, handleItemClick });
   flex-direction: column;
   align-items: center;
   gap: 15px;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--text-muted);
 }
 .empty-list i { font-size: 40px; }
 
@@ -291,12 +291,12 @@ defineExpose({ songs, playSong, handleItemClick });
 }
 
 .modal-content {
-  background: rgba(30, 30, 30, 0.9);
+  background: var(--bg-card);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border);
   padding: 30px; border-radius: 24px;
-  width: 360px; color: #fff;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  width: 360px; color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
 }
 
 .playlist-scroller {
@@ -307,7 +307,7 @@ defineExpose({ songs, playSong, handleItemClick });
 .playlist-option {
   display: flex; align-items: center; gap: 15px;
   padding: 12px 16px; border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface);
   cursor: pointer; transition: 0.3s;
 }
 

@@ -93,7 +93,7 @@ const playSong = (song: Song) => {
 
 .section-title {
   font-size: 18px;
-  color: white;
+  color: var(--text-primary);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -107,9 +107,9 @@ const playSong = (song: Song) => {
 }
 
 .refresh-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.8);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
   font-size: 14px;
   cursor: pointer;
   padding: 6px 10px;
@@ -125,13 +125,13 @@ const playSong = (song: Song) => {
 }
 
 .empty-hint {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
   font-size: 14px;
   padding: 30px 0;
   text-align: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface);
   border-radius: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border: 1px dashed var(--border);
 }
 
 .recommend-grid {
@@ -147,9 +147,9 @@ const playSong = (song: Song) => {
   gap: 12px;
   padding: 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--bg-surface);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
   cursor: pointer;
   transition: all 0.3s ease;
   overflow: hidden;
@@ -201,7 +201,7 @@ const playSong = (song: Song) => {
 }
 
 .recommend-title {
-  color: #fff;
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -211,7 +211,7 @@ const playSong = (song: Song) => {
 }
 
 .recommend-artist {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-secondary);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;

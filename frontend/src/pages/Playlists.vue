@@ -77,7 +77,7 @@ const handleConfirmAdd = (name: string) => {
 
 .section-title {
   font-size: 22px;
-  color: white;
+  color: var(--text-primary);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -96,7 +96,7 @@ const handleConfirmAdd = (name: string) => {
 .plain-icon-btn {
   background: none;
   border: none;
-  color: white;
+  color: var(--text-primary);
   font-size: 22px;
   cursor: pointer;
   transition: all 0.3s;
@@ -107,7 +107,7 @@ const handleConfirmAdd = (name: string) => {
 }
 
 .plain-icon-btn:hover {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-secondary);
   transform: scale(1.2);
   text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
 }
@@ -123,9 +123,9 @@ const handleConfirmAdd = (name: string) => {
 .playlist-card {
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
   border-radius: 20px;
   padding: 16px;
   text-decoration: none;
@@ -135,8 +135,8 @@ const handleConfirmAdd = (name: string) => {
 .playlist-card:hover {
   background: rgba(255, 255, 255, 0.12);
   transform: translateY(-10px);
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
 }
 
 .playlist-cover {
@@ -193,7 +193,7 @@ const handleConfirmAdd = (name: string) => {
 }
 
 .playlist-name {
-  color: white;
+  color: var(--text-primary);
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
@@ -202,7 +202,7 @@ const handleConfirmAdd = (name: string) => {
 }
 
 .playlist-meta {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 

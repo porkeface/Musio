@@ -22,10 +22,16 @@ export const useSongsStore = defineStore('songs', () => {
   const error = ref<string | null>(null)
   const playHistory: string[] = [] // 播放历史栈（fingerprint），用于随机模式回退
   const playHistoryIndex = ref(-1)
+  const queuePanelVisible = ref(false)
 
   // --- Getters ---
   const currentSongUrl = computed(() => {
     return currentSong.value ? currentSong.value.url : ''
+  })
+
+  const currentIndex = computed(() => {
+    if (!currentSong.value) return -1
+    return songs.value.findIndex(s => s.fingerprint === currentSong.value?.fingerprint)
   })
 
   // --- Actions ---
@@ -151,6 +157,48 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
+  // --- Queue Management ---
+
+  function toggleQueuePanel() {
+    queuePanelVisible.value = !queuePanelVisible.value
+  }
+
+  function removeFromQueue(index: number) {
+    if (index < 0 || index >= songs.value.length) return
+    const removed = songs.value[index]
+    songs.value = songs.value.filter((_, i) => i !== index)
+    // 如果移除的是当前播放歌曲，播放下一首
+    if (removed.fingerprint === currentSong.value?.fingerprint) {
+      if (songs.value.length > 0) {
+        const nextIdx = Math.min(index, songs.value.length - 1)
+        setCurrentSong(songs.value[nextIdx])
+      } else {
+        currentSong.value = null
+        isPlaying.value = false
+      }
+    }
+  }
+
+  function moveToNext(index: number) {
+    if (index < 0 || index >= songs.value.length) return
+    const curIdx = currentIndex.value
+    if (curIdx < 0) return
+    const song = songs.value[index]
+    // 移除当前位置，插入到当前播放歌曲之后
+    const filtered = songs.value.filter((_, i) => i !== index)
+    const insertIdx = filtered.findIndex(s => s.fingerprint === currentSong.value?.fingerprint)
+    const newSongs = [...filtered.slice(0, insertIdx + 1), song, ...filtered.slice(insertIdx + 1)]
+    songs.value = newSongs
+  }
+
+  function reorderQueue(fromIndex: number, toIndex: number) {
+    if (fromIndex === toIndex) return
+    const newSongs = [...songs.value]
+    const [moved] = newSongs.splice(fromIndex, 1)
+    newSongs.splice(toIndex, 0, moved)
+    songs.value = newSongs
+  }
+
   async function toggleLike(songFp: string) {
     const userId = getCurrentUserId()
     try {
@@ -189,6 +237,8 @@ export const useSongsStore = defineStore('songs', () => {
     loading,
     error,
     currentSongUrl,
+    currentIndex,
+    queuePanelVisible,
     getCurrentUserId,
     setCurrentSong,
     togglePlay,
@@ -197,6 +247,10 @@ export const useSongsStore = defineStore('songs', () => {
     playPrev,
     fetchSongs,
     fetchLikedSongs,
-    toggleLike
+    toggleLike,
+    toggleQueuePanel,
+    removeFromQueue,
+    moveToNext,
+    reorderQueue,
   }
 })

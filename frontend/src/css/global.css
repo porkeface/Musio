@@ -1,11 +1,77 @@
-:root{
-    --theme-size:20px;
-    --font-family:'Open Sans', sans-serif;
+:root {
+  --theme-size: 20px;
+  --font-family: 'Open Sans', sans-serif;
+
+  /* 默认暗色主题 */
+  --bg-body: #0a0a0a;
+  --bg-surface: rgba(20, 20, 20, 0.85);
+  --bg-card: rgba(28, 28, 28, 0.95);
+  --bg-overlay: rgba(0, 0, 0, 0.5);
+  --bg-input: #000;
+
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.6);
+  --text-muted: rgba(255, 255, 255, 0.35);
+
+  --accent: #ff6b6b;
+  --accent-hover: #ff9b9b;
+  --accent-bg: rgba(255, 107, 107, 0.15);
+
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  --shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 40px 100px rgba(0, 0, 0, 0.7);
+
+  --gradient-cover: linear-gradient(135deg, #ff9a9e, #fecfef);
 }
 
-body{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-    background-image: url(../img/bg.jpg);
+[data-theme="light"] {
+  --bg-body: #f0f0f0;
+  --bg-surface: rgba(255, 255, 255, 0.9);
+  --bg-card: rgba(255, 255, 255, 0.95);
+  --bg-overlay: rgba(0, 0, 0, 0.2);
+  --bg-input: #fff;
+
+  --text-primary: #1a1a1a;
+  --text-secondary: rgba(0, 0, 0, 0.6);
+  --text-muted: rgba(0, 0, 0, 0.35);
+
+  --accent: #e74c3c;
+  --accent-hover: #c0392b;
+  --accent-bg: rgba(231, 76, 60, 0.1);
+
+  --border: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.2);
+
+  --shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 40px 100px rgba(0, 0, 0, 0.15);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  background-color: var(--bg-body);
+  background-image: url(../img/bg.jpg);
+  background-size: cover;
+  background-attachment: fixed;
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+[data-theme="light"] body {
+  background-image: none;
+}
+
+/* 主题切换时平滑过渡 */
+*, *::before, *::after {
+  transition-property: background-color, color, border-color, box-shadow;
+  transition-duration: 0s;
+}
+
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition-duration: 0.3s !important;
 }

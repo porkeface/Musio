@@ -131,8 +131,8 @@ const handleToggleLike = async (song: Song) => {
 .heart-box i { font-size: 28px; color: white; }
 
 .hero-text { display: flex; flex-direction: column; gap: 2px; }
-.main-title { font-size: 22px; font-weight: 800; color: white; margin: 0; }
-.stats { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.main-title { font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 0; }
+.stats { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
 
 .play-all-btn {
   padding: 8px 20px;
@@ -163,11 +163,11 @@ const handleToggleLike = async (song: Song) => {
 .list-header {
   display: flex;
   padding: 15px 24px;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border);
 }
 
 /* 独立滚动的列表容器 */
@@ -185,11 +185,11 @@ const handleToggleLike = async (song: Song) => {
   background: transparent;
 }
 .song-list-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--border);
   border-radius: 10px;
 }
 .song-list-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 .song-list {
@@ -205,12 +205,12 @@ const handleToggleLike = async (song: Song) => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-secondary);
 }
 
 .song-row:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: white;
+  color: var(--text-primary);
 }
 
 .song-row.is-playing {
@@ -248,7 +248,7 @@ const handleToggleLike = async (song: Song) => {
   background: none; border: none; color: #ff6b6b; font-size: 18px; cursor: pointer;
 }
 
-.empty-tip { padding: 100px 0; text-align: center; color: rgba(255, 255, 255, 0.2); }
+.empty-tip { padding: 100px 0; text-align: center; color: var(--text-muted); }
 
 @media (max-width: 768px) {
   .liked-hero { padding: 20px; }

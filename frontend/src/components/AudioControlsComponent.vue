@@ -45,6 +45,9 @@
               <input type="range" min="0" max="1" step="0.01" v-model="volume" class="volume-slider" />
             </div>
           </div>
+          <button class="queue-btn" @click="songsStore.toggleQueuePanel" title="播放队列">
+            <i class="fa-solid fa-list-ul"></i>
+          </button>
         </div>
 
         <div class="progress-container">
@@ -84,10 +87,12 @@ import { useSongsStore } from '@/store/songs';
 import PlayerDetail from './PlayerDetail.vue';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
+import { useCover } from '@/composables/useCover';
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const progressBar = ref<HTMLElement | null>(null);
 const songsStore = useSongsStore();
+const { coverUrl } = useCover(computed(() => songsStore.currentSong));
 
 const currentTime = ref(0);
 const duration = ref(0);
@@ -125,6 +130,9 @@ const formatTime = (seconds: number) => {
 };
 
 const getCoverStyle = (song: Song) => {
+  if (coverUrl.value) {
+    return { backgroundImage: `url(${coverUrl.value})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  }
   const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4'], ['#fccb90', '#d57eeb'], ['#e0c3fc', '#8ec5fc']];
   const colorIdx = hashString(song.fingerprint) % colors.length;
   return { background: `linear-gradient(135deg, ${colors[colorIdx][0]}, ${colors[colorIdx][1]})` };
@@ -200,10 +208,48 @@ watch(volume, (newVol) => {
   localStorage.setItem(VOLUME_KEY, String(newVol));
 });
 
+// 快捷键事件处理
+const onSeekDelta = (e: Event) => {
+  const delta = (e as CustomEvent).detail.delta;
+  if (audioPlayer.value) {
+    audioPlayer.value.currentTime = Math.max(0, Math.min(duration.value, audioPlayer.value.currentTime + delta));
+  }
+};
+
+const onVolumeDelta = (e: Event) => {
+  const delta = (e as CustomEvent).detail.delta;
+  volume.value = Math.max(0, Math.min(1, volume.value + delta));
+};
+
+let lastNonZeroVolume = volume.value;
+const onMuteToggle = () => {
+  if (volume.value > 0) {
+    lastNonZeroVolume = volume.value;
+    volume.value = 0;
+  } else {
+    volume.value = lastNonZeroVolume || 0.7;
+  }
+};
+
+const onClosePanel = () => {
+  showDetail.value = false;
+};
+
 onMounted(() => {
   if (audioPlayer.value) {
     audioPlayer.value.volume = volume.value;
   }
+  window.addEventListener('musio:seek', onSeekDelta);
+  window.addEventListener('musio:volume', onVolumeDelta);
+  window.addEventListener('musio:mute', onMuteToggle);
+  window.addEventListener('musio:close-panel', onClosePanel);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('musio:seek', onSeekDelta);
+  window.removeEventListener('musio:volume', onVolumeDelta);
+  window.removeEventListener('musio:mute', onMuteToggle);
+  window.removeEventListener('musio:close-panel', onClosePanel);
 });
 
 onBeforeUnmount(() => {
@@ -477,6 +523,22 @@ onBeforeUnmount(() => {
 @keyframes rotate {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+.queue-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 6px;
+  margin-left: 5px;
+  transition: all 0.3s;
+}
+
+.queue-btn:hover {
+  color: white;
+  transform: scale(1.1);
 }
 
 @media (max-width: 768px) {

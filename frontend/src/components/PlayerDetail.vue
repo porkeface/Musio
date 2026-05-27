@@ -18,7 +18,12 @@
             <span class="playing-from">正在播放</span>
             <span class="playlist-name">{{ song?.album || '未知专辑' }}</span>
           </div>
-          <button class="share-btn"><i class="fa-solid fa-share-nodes"></i></button>
+          <div class="header-actions">
+            <button class="karaoke-btn" :class="{ active: karaokeMode }" @click="karaokeMode = !karaokeMode" title="卡拉OK模式">
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+            <button class="share-btn"><i class="fa-solid fa-share-nodes"></i></button>
+          </div>
         </header>
 
         <main class="detail-body">
@@ -52,7 +57,8 @@
                 v-for="(line, index) in lyrics"
                 :key="index"
                 class="lyric-line"
-                :class="{ 'active': currentLineIndex === index }"
+                :class="{ 'active': currentLineIndex === index, 'karaoke': karaokeMode && currentLineIndex === index }"
+                :style="currentLineIndex === index ? { '--progress': karaokeProgress } : {}"
                 @click="seekToLyric(line.time)"
               >
                 {{ line.text }}
@@ -81,6 +87,7 @@ import { searchLyrics, parseLRC, getCurrentLyricIndex } from '@/utils/lyrics';
 import type { LyricLine } from '@/utils/lyrics';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
+import { useCover } from '@/composables/useCover';
 
 const props = defineProps<{
   show: boolean;
@@ -96,8 +103,20 @@ const currentLineIndex = ref(-1);
 const lyrics = ref<LyricLine[]>([]);
 const loadingLyrics = ref(false);
 const isUserScrolling = ref(false);
+const karaokeMode = ref(true);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 let lyricsAbort: AbortController | null = null;
+
+// 卡拉OK进度：当前行的填充百分比
+const karaokeProgress = computed(() => {
+  if (!karaokeMode.value || !lyrics.value.length || currentLineIndex.value < 0) return 0;
+  const current = lyrics.value[currentLineIndex.value];
+  const next = lyrics.value[currentLineIndex.value + 1];
+  if (!current) return 0;
+  if (!next) return 1;
+  const progress = (props.currentTime - current.time) / (next.time - current.time);
+  return Math.max(0, Math.min(1, progress));
+});
 
 watch(() => props.song, async (newSong) => {
   if (lyricsAbort) { lyricsAbort.abort(); lyricsAbort = null; }
@@ -167,12 +186,16 @@ const dynamicBg = computed(() => {
 });
 
 const coverStyle = computed(() => {
+  if (coverUrl.value) {
+    return { backgroundImage: `url(${coverUrl.value})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  }
   const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4']];
   const idx = props.song ? hashString(props.song.fingerprint) % colors.length : 0;
   return { background: `linear-gradient(135deg, ${colors[idx][0]}, ${colors[idx][1]})` };
 });
 
-const hasRealCover = ref(false);
+const { coverUrl } = useCover(computed(() => props.song));
+const hasRealCover = computed(() => !!coverUrl.value);
 </script>
 
 <style scoped>
@@ -233,6 +256,16 @@ const hasRealCover = ref(false);
   font-size: 22px; cursor: pointer; transition: 0.3s;
 }
 .close-btn:hover { transform: translateY(3px); color: white; }
+
+.header-actions { display: flex; align-items: center; gap: 12px; }
+
+.karaoke-btn {
+  background: none; border: none; color: rgba(255, 255, 255, 0.4);
+  font-size: 18px; cursor: pointer; transition: 0.3s;
+  padding: 6px; border-radius: 8px;
+}
+.karaoke-btn:hover { color: rgba(255, 255, 255, 0.8); }
+.karaoke-btn.active { color: #ff6b6b; background: rgba(255, 107, 107, 0.15); }
 
 .header-info { text-align: center; }
 .playing-from { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: rgba(255, 255, 255, 0.4); }
@@ -295,6 +328,23 @@ const hasRealCover = ref(false);
   text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lyric-line.active { color: white; font-size: 22px; font-weight: 700; text-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
+
+/* 卡拉OK模式：逐字填充效果 */
+.lyric-line.karaoke {
+  --progress: 0;
+  background: linear-gradient(
+    90deg,
+    #ff6b6b 0%,
+    #ff9b9b calc(var(--progress) * 100%),
+    rgba(255, 255, 255, 0.3) calc(var(--progress) * 100%),
+    rgba(255, 255, 255, 0.3) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+}
 
 .detail-footer { height: 80px; display: flex; align-items: center; justify-content: center; }
 .action-row { display: flex; gap: 40px; }

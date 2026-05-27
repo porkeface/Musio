@@ -8,12 +8,14 @@ export default {
 }
 </script>
 
-<script setup >
+<script setup lang="ts">
 import { onMounted, onBeforeUnmount } from 'vue';
 
-let canvas, ctx;
-let width, height;
-let petals = [];
+let canvas: HTMLCanvasElement | null = null;
+let ctx: CanvasRenderingContext2D | null = null;
+let width = 0;
+let height = 0;
+let petals: ReturnType<typeof createPetal>[] = [];
 let rafId: number | null = null;
 const petalCount = 50;
 
@@ -29,6 +31,7 @@ function createPetal() {
     tiltAngle: 0, // 当前倾斜角度
 
     draw() {
+      if (!ctx) return;
       ctx.beginPath();
       ctx.fillStyle = "rgba(255,182,193,0.8)";
       ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2, true);
@@ -44,6 +47,7 @@ function initPetals() {
 
 // 绘制每一帧动画
 function draw() {
+  if (!ctx) return;
   ctx.clearRect(0, 0, width, height);
 
   petals.forEach((p, i) => {
@@ -68,14 +72,15 @@ function draw() {
 
 // 调整画布大小
 function resizeCanvas() {
+  if (!canvas) return;
   width = canvas.width = window.innerWidth;
   height = canvas.height = window.innerHeight;
 }
 
 // 挂载时初始化
 onMounted(() => {
-  canvas = document.getElementById("sakura-canvas");
-  ctx = canvas.getContext("2d");
+  canvas = document.getElementById("sakura-canvas") as HTMLCanvasElement;
+  ctx = canvas?.getContext("2d") ?? null;
   resizeCanvas();
   initPetals();
   draw();

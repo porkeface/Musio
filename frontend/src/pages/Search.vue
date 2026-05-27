@@ -192,7 +192,7 @@ onMounted(() => {
 .main-title {
   font-size: 22px;
   font-weight: 800;
-  color: white;
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -201,7 +201,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
 }
 
 .query {
@@ -221,11 +221,11 @@ onMounted(() => {
 .list-header {
   display: flex;
   padding: 15px 24px;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border);
 }
 
 /* 独立滚动的列表容器 */
@@ -244,12 +244,12 @@ onMounted(() => {
 }
 
 .song-list-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--border);
   border-radius: 10px;
 }
 
 .song-list-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 .song-list {
@@ -265,12 +265,12 @@ onMounted(() => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-secondary);
 }
 
 .song-row:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: white;
+  color: var(--text-primary);
 }
 
 .song-row.is-playing {
@@ -338,7 +338,7 @@ onMounted(() => {
 .favorite-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   font-size: 18px;
   cursor: pointer;
   transition: 0.3s;
@@ -355,7 +355,7 @@ onMounted(() => {
 .empty-tip {
   padding: 100px 0;
   text-align: center;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--text-muted);
 }
 
 .empty-tip i {
@@ -365,7 +365,7 @@ onMounted(() => {
 
 .sub-tip {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.15);
+  color: var(--text-muted);
   margin-top: 8px;
 }
 
@@ -377,19 +377,19 @@ onMounted(() => {
   justify-content: center;
   gap: 16px;
   padding: 80px 20px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
 }
 
 .loading-state i,
 .error-state i {
   font-size: 32px;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
 }
 
 .error-state button {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
   padding: 10px 24px;
   border-radius: 12px;
   cursor: pointer;

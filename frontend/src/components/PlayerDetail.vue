@@ -74,7 +74,7 @@
               <i :class="songsStore.likedSet[songsStore.currentSong?.fingerprint ?? ''] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
             </button>
             <button class="action-btn" @click="downloadSong"><i class="fa-solid fa-download"></i></button>
-            <button class="action-btn" @click="songsStore.toggleQueuePanel"><i class="fa-solid fa-list-ul"></i></button>
+            <button class="action-btn" @click="openQueue"><i class="fa-solid fa-list-ul"></i></button>
             <button class="action-btn"><i class="fa-regular fa-comment-dots"></i></button>
           </div>
         </footer>
@@ -130,6 +130,11 @@ const shareSong = () => {
   navigator.clipboard.writeText(text).then(() => {
     alert('已复制歌曲信息到剪贴板');
   });
+};
+
+const openQueue = () => {
+  emit('close');
+  nextTick(() => songsStore.toggleQueuePanel());
 };
 
 const downloadSong = () => {

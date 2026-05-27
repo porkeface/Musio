@@ -5,7 +5,7 @@
         <i class="fa-solid fa-wand-magic-sparkles"></i>
         每日推荐
       </h2>
-      <button class="refresh-btn" @click="refreshRecommend">
+      <button class="refresh-btn" :class="{ spinning: refreshing }" @click="refreshRecommend">
         <i class="fa-solid fa-arrows-rotate"></i>
       </button>
     </div>
@@ -37,6 +37,7 @@ import type { Song } from '@/types/song';
 
 const songsStore = useSongsStore();
 const recommendSongs = ref<Song[]>([]);
+const refreshing = ref(false);
 
 // 伪随机数种子，每次刷新时变化
 let currentSeed = Date.now();
@@ -61,9 +62,11 @@ const seededShuffle = <T,>(arr: T[]): T[] => {
 };
 
 const refreshRecommend = async () => {
+  refreshing.value = true;
   currentSeed = Date.now();
   await songsStore.fetchSongs();
   recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
+  setTimeout(() => { refreshing.value = false; }, 600);
 };
 
 onMounted(async () => {
@@ -123,6 +126,19 @@ const playSong = (song: Song) => {
   color: white;
   background-color: rgba(255, 255, 255, 0.2);
   transform: rotate(180deg);
+}
+
+.refresh-btn.spinning {
+  pointer-events: none;
+}
+
+.refresh-btn.spinning i {
+  animation: spin 0.6s linear;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .empty-hint {

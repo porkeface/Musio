@@ -22,7 +22,7 @@
             <button class="karaoke-btn" :class="{ active: karaokeMode }" @click="karaokeMode = !karaokeMode" title="卡拉OK模式">
               <i class="fa-solid fa-microphone"></i>
             </button>
-            <button class="share-btn"><i class="fa-solid fa-share-nodes"></i></button>
+            <button class="share-btn" @click="shareSong"><i class="fa-solid fa-share-nodes"></i></button>
           </div>
         </header>
 
@@ -70,9 +70,11 @@
 
         <footer class="detail-footer">
           <div class="action-row">
-            <button class="action-btn"><i class="fa-regular fa-heart"></i></button>
-            <button class="action-btn"><i class="fa-solid fa-download"></i></button>
-            <button class="action-btn"><i class="fa-solid fa-list-ul"></i></button>
+            <button class="action-btn" :class="{ 'active': songsStore.likedSet[songsStore.currentSong?.fingerprint ?? ''] }" @click="songsStore.toggleLike(songsStore.currentSong?.fingerprint ?? '')">
+              <i :class="songsStore.likedSet[songsStore.currentSong?.fingerprint ?? ''] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+            </button>
+            <button class="action-btn" @click="downloadSong"><i class="fa-solid fa-download"></i></button>
+            <button class="action-btn" @click="songsStore.toggleQueuePanel"><i class="fa-solid fa-list-ul"></i></button>
             <button class="action-btn"><i class="fa-regular fa-comment-dots"></i></button>
           </div>
         </footer>
@@ -88,6 +90,9 @@ import type { LyricLine } from '@/utils/lyrics';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
 import { useCover } from '@/composables/useCover';
+import { useSongsStore } from '@/store/songs';
+
+const songsStore = useSongsStore();
 
 const props = defineProps<{
   show: boolean;
@@ -117,6 +122,26 @@ const karaokeProgress = computed(() => {
   const progress = (props.currentTime - current.time) / (next.time - current.time);
   return Math.max(0, Math.min(1, progress));
 });
+
+const shareSong = () => {
+  const song = songsStore.currentSong;
+  if (!song) return;
+  const text = `${song.title} - ${song.artist}`;
+  navigator.clipboard.writeText(text).then(() => {
+    alert('已复制歌曲信息到剪贴板');
+  });
+};
+
+const downloadSong = () => {
+  const song = songsStore.currentSong;
+  if (!song?.url) return;
+  const a = document.createElement('a');
+  a.href = song.url;
+  a.download = `${song.title} - ${song.artist}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+};
 
 watch(() => props.song, async (newSong) => {
   if (lyricsAbort) { lyricsAbort.abort(); lyricsAbort = null; }
@@ -353,6 +378,7 @@ const hasRealCover = computed(() => !!coverUrl.value);
   font-size: 20px; cursor: pointer; transition: 0.3s;
 }
 .action-btn:hover { color: white; transform: scale(1.1); }
+.action-btn.active { color: #ff6b6b; }
 
 /* 过渡动画 */
 .fade-enter-active, .fade-leave-active { transition: opacity 0.5s ease; }

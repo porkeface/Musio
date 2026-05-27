@@ -30,12 +30,12 @@
         <!-- 控制按钮 -->
         <div class="controls">
           <slot name="controls" :song="song">
-            <button 
-              class="icon-btn favorite-btn" 
-              :class="{ 'active': song.is_liked }" 
+            <button
+              class="icon-btn favorite-btn"
+              :class="{ 'active': songsStore.likedSet[song.fingerprint] }"
               @click.stop="handleToggleLike(song)"
             >
-              <i :class="song.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+              <i :class="songsStore.likedSet[song.fingerprint] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
             </button>
             <button class="icon-btn" @click.stop="showPlaylistPicker(song)">
               <i class="fa-regular fa-plus"></i>

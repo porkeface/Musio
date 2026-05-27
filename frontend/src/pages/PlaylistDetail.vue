@@ -59,10 +59,10 @@
             <div class="col-action">
               <button
                 class="action-btn"
-                :class="{ 'active': song.is_liked }"
+                :class="{ 'active': songsStore.likedSet[song.fingerprint] }"
                 @click.stop="handleToggleLike(song)"
               >
-                <i :class="song.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+                <i :class="songsStore.likedSet[song.fingerprint] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
               </button>
               <button class="action-btn" @click.stop="removeFromPlaylist(song.fingerprint)">
                 <i class="fa-solid fa-minus"></i>
@@ -117,9 +117,6 @@ const goBack = () => {
 
 const handleToggleLike = async (song: Song) => {
   await songsStore.toggleLike(song.fingerprint);
-  // 更新本地状态
-  const s = songs.value.find(s => s.fingerprint === song.fingerprint);
-  if (s) s.is_liked = s.is_liked ? 0 : 1;
 };
 
 const removeFromPlaylist = async (songFp: string) => {

@@ -38,11 +38,11 @@ import type { Song } from '@/types/song';
 const songsStore = useSongsStore();
 const recommendSongs = ref<Song[]>([]);
 
-// 基于日期的伪随机数生成器（同一天产生相同结果）
+// 伪随机数种子，每次刷新时变化
+let currentSeed = Date.now();
+
 const dateSeed = (): number => {
-  const d = new Date();
-  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  let x = seed;
+  let x = currentSeed;
   x = ((x >> 16) ^ x) * 0x45d9f3b;
   x = ((x >> 16) ^ x) * 0x45d9f3b;
   x = (x >> 16) ^ x;
@@ -61,6 +61,7 @@ const seededShuffle = <T,>(arr: T[]): T[] => {
 };
 
 const refreshRecommend = async () => {
+  currentSeed = Date.now();
   await songsStore.fetchSongs();
   recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
 };

@@ -20,7 +20,7 @@
           <div class="artist">{{ songsStore.currentSong.artist }}</div>
         </div>
         <button class="like-btn" @click.stop="songsStore.toggleLike(songsStore.currentSong.fingerprint)">
-          <i :class="songsStore.currentSong.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+          <i :class="songsStore.likedSet[songsStore.currentSong.fingerprint] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
         </button>
       </div>
 

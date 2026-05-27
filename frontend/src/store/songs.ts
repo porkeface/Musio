@@ -23,6 +23,7 @@ export const useSongsStore = defineStore('songs', () => {
   const playHistory: string[] = [] // 播放历史栈（fingerprint），用于随机模式回退
   const playHistoryIndex = ref(-1)
   const queuePanelVisible = ref(false)
+  const likedSet = ref<Record<string, boolean>>({})
 
   // --- Getters ---
   const currentSongUrl = computed(() => {
@@ -138,6 +139,12 @@ export const useSongsStore = defineStore('songs', () => {
       if (!response.ok) throw new Error('获取音乐列表失败')
       const data = await response.json()
       songs.value = data
+      // 同步 likedSet
+      const set: Record<string, boolean> = {}
+      for (const s of data) {
+        set[s.fingerprint] = !!s.is_liked
+      }
+      likedSet.value = set
     } catch (e) {
       error.value = e instanceof Error ? e.message : '获取音乐列表失败'
     } finally {
@@ -152,6 +159,10 @@ export const useSongsStore = defineStore('songs', () => {
       if (!response.ok) throw new Error('获取喜欢列表失败')
       const data = await response.json()
       likedSongs.value = data
+      // 同步 likedSet（标记所有喜欢的歌曲）
+      for (const s of data) {
+        likedSet.value = { ...likedSet.value, [s.fingerprint]: true }
+      }
     } catch (e) {
       console.error('fetchLikedSongs error:', e)
     }
@@ -212,8 +223,12 @@ export const useSongsStore = defineStore('songs', () => {
       const result = await response.json()
       const isLiked = result.is_liked === 1
 
+      // 更新 songs 列表中的 is_liked
       const song = songs.value.find(s => s.fingerprint === songFp)
       if (song) song.is_liked = isLiked ? 1 : 0
+
+      // 更新全局 likedSet
+      likedSet.value = { ...likedSet.value, [songFp]: isLiked }
 
       if (isLiked) {
         await fetchLikedSongs()
@@ -231,6 +246,7 @@ export const useSongsStore = defineStore('songs', () => {
   return {
     songs,
     likedSongs,
+    likedSet,
     currentSong,
     isPlaying,
     playMode,

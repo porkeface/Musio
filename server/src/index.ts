@@ -13,6 +13,7 @@ import "./models/playHistory";
 // 2. 引入路由
 import musicRoutes from "./routes/musicRoutes";
 import songlistRoutes from "./routes/songlistRoutes";
+import adminRoutes from "./routes/adminRoutes";
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 // 路由注册
 app.use("/api/music", musicRoutes);
 app.use("/api/songlists", songlistRoutes);
+app.use("/api/admin", adminRoutes);
 
 // 全局错误处理中间件 - 必须放在所有路由之后
 app.use(

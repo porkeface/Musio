@@ -1,661 +1,165 @@
 <template>
-    <div class="music-admin-container">
-        <h2>🎵 批量音乐拖拽上传</h2>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <RouterLink to="/" class="back-link" title="返回主页">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>返回</span>
+      </RouterLink>
+      <h1 class="admin-title">
+        <i class="fa-solid fa-shield-halved"></i>
+        管理后台
+      </h1>
+    </header>
 
-        <button
-            type="button"
-            class="drop-zone-btn"
-            @click="triggerFileInput"
-            @dragover.prevent="isDragging = true"
-            @dragleave.prevent="isDragging = false"
-            @drop.prevent="handleDrop"
-        >
-            <div
-                class="drop-zone"
-                :class="{ 'is-dragover': isDragging }"
-            >
-                <div class="drop-content">
-                    <span class="icon">📁</span>
-                    <p>点击选择音乐文件，或将文件拖拽到此处</p>
-                    <p class="sub-text">支持多选，自动识别歌名和歌手</p>
-                    <p class="file-info">单个文件最大 100MB</p>
-                </div>
-            </div>
-        </button>
-        <input
-            type="file"
-            id="file-input"
-            multiple
-            ref="fileInputRef"
-            style="display: none"
-        />
+    <nav class="admin-tabs">
+      <button
+        v-for="tab in tabs"
+        :key="tab.id"
+        :class="['tab-btn', { active: activeTab === tab.id }]"
+        @click="activeTab = tab.id"
+      >
+        <i :class="tab.icon"></i>
+        <span>{{ tab.label }}</span>
+      </button>
+    </nav>
 
-        <div v-if="uploadQueue.length > 0" class="queue-list">
-            <h3>待上传列表 ({{ uploadQueue.length }})</h3>
-            <ul>
-                <li
-                    v-for="(item, index) in uploadQueue"
-                    :key="index"
-                    class="queue-item"
-                >
-                    <div class="info">
-                        <span class="filename">{{ item.file.name }}</span>
-                        <span class="filesize">{{
-                            formatFileSize(item.file.size)
-                        }}</span>
-                        <div class="actions">
-                            <span :class="['status', item.status]">{{
-                                getStatusText(item.status)
-                            }}</span>
-                            <span
-                                v-if="item.status === 'uploading'"
-                                class="progress-percent"
-                                >{{ item.progress }}%</span
-                            >
-                            <button
-                                @click="removeFile(index)"
-                                :disabled="isUploading"
-                                class="remove-btn"
-                            >
-                                移除
-                            </button>
-                        </div>
-                    </div>
-                    <div
-                        v-if="item.status === 'uploading'"
-                        class="progress-bar-container"
-                    >
-                        <div
-                            class="progress-bar"
-                            :style="{ width: item.progress + '%' }"
-                        ></div>
-                    </div>
-                </li>
-            </ul>
-
-            <button
-                @click="uploadAll"
-                :disabled="isUploading || uploadQueue.length === 0"
-                class="upload-btn"
-            >
-                {{
-                    isUploading
-                        ? `正在上传 (${uploadingCount}/${uploadQueue.length})...`
-                        : "确认全部上传"
-                }}
-            </button>
-        </div>
-    </div>
+    <main class="admin-main">
+      <KeepAlive>
+        <component :is="currentComponent" @switch-tab="activeTab = $event" />
+      </KeepAlive>
+    </main>
+  </div>
 </template>
 
-<script setup lang="ts" name="Admin">
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
-import { parseBlob } from "music-metadata";
-import type { AdminFileItem, UploadStatus } from "@/types/song";
+<script lang="ts" setup name="Admin">
+import { ref, computed, markRaw } from 'vue';
+import { RouterLink } from 'vue-router';
+import AdminOverview from '@/components/admin/AdminOverview.vue';
+import AdminSongs from '@/components/admin/AdminSongs.vue';
+import AdminUpload from '@/components/admin/AdminUpload.vue';
+import AdminDatabase from '@/components/admin/AdminDatabase.vue';
 
-// 错误信息接口
-interface ErrorInfo {
-    title: string;
-    message: string;
+interface Tab {
+  id: string;
+  label: string;
+  icon: string;
+  component: ReturnType<typeof markRaw>;
 }
 
-interface MusicMetadata {
-    title: string;
-    artist: string;
-    album: string;
-}
+const tabs: Tab[] = [
+  { id: 'overview', label: '概览', icon: 'fa-solid fa-gauge-high', component: markRaw(AdminOverview) },
+  { id: 'songs', label: '歌曲管理', icon: 'fa-solid fa-music', component: markRaw(AdminSongs) },
+  { id: 'upload', label: '上传歌曲', icon: 'fa-solid fa-cloud-arrow-up', component: markRaw(AdminUpload) },
+  { id: 'database', label: '数据库', icon: 'fa-solid fa-database', component: markRaw(AdminDatabase) },
+];
 
-interface UploadedMusic {
-    id: number | bigint;
-    title: string;
-    artist: string;
-    album: string;
-    url: string;
-    filename: string;
-    size: number;
-}
+const activeTab = ref('overview');
 
-// 响应式变量
-const fileInputRef = ref<HTMLInputElement | null>(null);
-const isDragging = ref(false);
-const isUploading = ref(false);
-const uploadQueue = ref<AdminFileItem[]>([]);
-
-// 使用原生事件监听器，确保在移动端触发
-onMounted(() => {
-    nextTick(() => {
-        if (fileInputRef.value) {
-            fileInputRef.value.addEventListener("change", handleFileSelect);
-        }
-    });
+const currentComponent = computed(() => {
+  const tab = tabs.find((t) => t.id === activeTab.value);
+  return tab?.component ?? tabs[0].component;
 });
-
-onBeforeUnmount(() => {
-    if (fileInputRef.value) {
-        fileInputRef.value.removeEventListener("change", handleFileSelect);
-    }
-});
-
-// 计算正在上传的文件数
-const uploadingCount = computed(() => {
-    return uploadQueue.value.filter((item) => item.status === "uploading")
-        .length;
-});
-
-/**
- * 格式化文件大小
- */
-const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 B";
-    const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
-};
-
-/**
- * 解析音频文件的元数据标签
- */
-const parseAudioTags = async (file: File): Promise<MusicMetadata> => {
-    const fallbackMeta = {
-        title: file.name.replace(/\.[^/.]+$/, ""),
-        artist: "未知歌手",
-        album: "未知专辑",
-    };
-
-    try {
-        const metadata = await parseBlob(file);
-        const { common } = metadata;
-
-        return {
-            title: common.title || fallbackMeta.title,
-            artist: common.artist || fallbackMeta.artist,
-            album: common.album || fallbackMeta.album,
-        };
-    } catch (error) {
-        console.warn(`解析 ${file.name} 的标签失败，将使用默认信息:`, error);
-        return fallbackMeta;
-    }
-};
-
-/**
- * 验证文件
- */
-const validateFile = (file: File): { valid: boolean; error?: string } => {
-    // 基于扩展名验证（更可靠）
-    const allowedExtensions = [".mp3", ".mp4", ".wav", ".ogg", ".flac", ".aac", ".webm", ".m4a", ".wma", ".aiff"];
-    const ext = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
-    
-    // 允许的 MIME 类型（作为备用）
-    const allowedMimes = [
-        "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg",
-        "audio/flac", "audio/aac", "audio/webm", "audio/m4a",
-        "audio/x-wav", "audio/x-flac", "audio/wma", "audio/x-aiff",
-    ];
-
-    // 主要基于扩展名验证
-    if (allowedExtensions.includes(ext)) {
-        // 检查文件大小 (100MB)
-        const maxSize = 100 * 1024 * 1024;
-        if (file.size > maxSize) {
-            return {
-                valid: false,
-                error: `文件 "${file.name}" 大小 ${formatFileSize(file.size)} 超过 100MB 限制。`,
-            };
-        }
-        return { valid: true };
-    }
-
-    // 如果扩展名不在列表中，检查 MIME 类型
-    if (file.type && allowedMimes.includes(file.type)) {
-        // 检查文件大小 (100MB)
-        const maxSize = 100 * 1024 * 1024;
-        if (file.size > maxSize) {
-            return {
-                valid: false,
-                error: `文件 "${file.name}" 大小 ${formatFileSize(file.size)} 超过 100MB 限制。`,
-            };
-        }
-        return { valid: true };
-    }
-
-    return {
-        valid: false,
-        error: `文件 "${file.name}" 不是支持的音频文件，已跳过。`,
-    };
-};
-
-/**
- * 处理文件列表
- */
-const processFiles = async (files: FileList | File[]) => {
-    for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-
-        // 验证文件
-        const validation = validateFile(file);
-        if (!validation.valid) {
-            continue;
-        }
-
-        // 解析元数据
-        const metadata = await parseAudioTags(file);
-
-        uploadQueue.value.push({
-            file,
-            metadata,
-            status: "pending",
-            progress: 0,
-        });
-    }
-};
-
-/**
- * 触发文件选择
- */
-const triggerFileInput = () => fileInputRef.value?.click();
-
-/**
- * 处理文件选择事件
- */
-const handleFileSelect = (event: Event) => {
-    const target = event.target as HTMLInputElement;
-    if (target.files && target.files.length > 0) {
-        processFiles(target.files);
-    }
-    // 延迟清空 input value，避免连续选择同一文件时 change 事件不触发
-    setTimeout(() => {
-        if (fileInputRef.value) fileInputRef.value.value = "";
-    }, 100);
-};
-
-/**
- * 处理拖拽事件
- */
-const handleDrop = (event: DragEvent) => {
-    isDragging.value = false;
-    if (event.dataTransfer?.files) processFiles(event.dataTransfer.files);
-};
-
-/**
- * 移除文件
- */
-const removeFile = (index: number) => uploadQueue.value.splice(index, 1);
-
-/**
- * 上传所有文件
- */
-const uploadAll = async () => {
-    isUploading.value = true;
-
-    const pendingItems = uploadQueue.value.filter(
-        (item) => item.status !== "success",
-    );
-
-    for (const item of pendingItems) {
-        item.status = "uploading";
-        item.progress = 0;
-
-        const formData = new FormData();
-        formData.append("title", item.metadata.title);
-        formData.append("artist", item.metadata.artist);
-        formData.append("album", item.metadata.album);
-        formData.append("musicFile", item.file);
-
-        try {
-            // 创建 XMLHttpRequest 以支持进度追踪
-            const response = await new Promise<Response>((resolve, reject) => {
-                const xhr = new XMLHttpRequest();
-
-                // 监听上传进度
-                xhr.upload.addEventListener("progress", (e) => {
-                    if (e.lengthComputable) {
-                        item.progress = Math.round((e.loaded / e.total) * 100);
-                    }
-                });
-
-                // 处理响应
-                xhr.addEventListener("load", () => {
-                    // 409 冲突需要特殊处理，不算网络错误
-                    if (xhr.status === 409) {
-                        resolve(
-                            new Response(xhr.responseText, {
-                                status: xhr.status,
-                            }),
-                        );
-                    } else if (xhr.status >= 200 && xhr.status < 300) {
-                        resolve(
-                            new Response(xhr.responseText, {
-                                status: xhr.status,
-                            }),
-                        );
-                    } else {
-                        reject(
-                            new Error(`HTTP ${xhr.status}: ${xhr.statusText}`),
-                        );
-                    }
-                });
-
-                xhr.addEventListener("error", () => {
-                    reject(new Error("网络连接失败，请检查您的网络"));
-                });
-
-                xhr.addEventListener("abort", () => {
-                    reject(new Error("上传被中断"));
-                });
-
-                // 设置超时 (30秒)
-                xhr.timeout = 30000;
-                xhr.addEventListener("timeout", () => {
-                    reject(new Error("上传超时，请尝试更小的文件或检查网络"));
-                });
-
-                xhr.open("POST", "/api/music/upload");
-                xhr.send(formData);
-            });
-
-            // 处理响应
-            if (response.status === 409) {
-                item.status = "conflict";
-                continue;
-            }
-
-            if (!response.ok) {
-                throw new Error(`上传失败: HTTP ${response.status}`);
-            }
-
-            const data = await response.json();
-            item.status = "success";
-            item.progress = 100;
-        } catch (error) {
-            console.error(`文件 ${item.file.name} 上传失败:`, error);
-            item.status = "error";
-            item.progress = 0;
-        }
-    }
-
-    isUploading.value = false;
-};
-
-/**
- * 获取状态文字
- */
-const getStatusText = (status: UploadStatus) => {
-    const texts = {
-        pending: "等待上传",
-        uploading: "正在上传...",
-        success: "✅ 成功",
-        error: "❌ 失败",
-        conflict: "⚠️ 已存在",
-    };
-    return texts[status];
-};
 </script>
 
 <style scoped>
-.music-admin-container {
-    max-width: 600px;
-    margin: 0 auto;
-    font-family: sans-serif;
-    padding: 20px;
+.admin-shell {
+  min-height: 100vh;
+  background: #0d0d14;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-h2 {
-    text-align: center;
-    color: #333;
-    margin-bottom: 20px;
+.admin-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 32px;
+  height: 56px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
 }
 
-/* 拖拽区域按钮 */
-.drop-zone-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    width: 100%;
-    cursor: pointer;
-    margin-bottom: 20px;
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: all 0.2s;
 }
 
-/* 拖拽区域 */
-.drop-zone {
-    border: 2px dashed #ccc;
-    border-radius: 10px;
-    padding: 40px 20px;
-    text-align: center;
-    background-color: #fafafa;
-    cursor: pointer;
-    transition: all 0.3s ease;
+.back-link:hover {
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.drop-zone:hover,
-.drop-zone.is-dragover {
-    border-color: #4caf50;
-    background-color: #f0fdf4;
+.admin-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
-.drop-content .icon {
-    font-size: 48px;
-    display: block;
-    margin-bottom: 10px;
+.admin-title i {
+  color: #a0c4ff;
+  font-size: 15px;
 }
 
-.drop-content p {
-    margin: 8px 0;
-    color: #333;
+.admin-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 32px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.drop-content .sub-text {
-    font-size: 13px;
-    color: #888;
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
 }
 
-.drop-content .file-info {
-    font-size: 12px;
-    color: #aaa;
-    margin-top: 12px;
+.tab-btn:hover {
+  color: rgba(255, 255, 255, 0.7);
 }
 
-/* 队列列表 */
-.queue-list h3 {
-    margin: 20px 0 10px 0;
-    color: #333;
+.tab-btn.active {
+  color: #a0c4ff;
 }
 
-ul {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 20px 0;
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: #a0c4ff;
+  border-radius: 2px 2px 0 0;
 }
 
-.queue-item {
-    padding: 12px;
-    border: 1px solid #eee;
-    border-radius: 6px;
-    margin-bottom: 10px;
-    background-color: #fff;
+.tab-btn i {
+  font-size: 14px;
 }
 
-.info {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
-}
-
-.info .filename {
-    color: #aaa;
-    font-size: 12px;
-}
-
-.info .filesize {
-    color: #999;
-    font-size: 12px;
-    margin-left: auto;
-}
-
-.actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.status {
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.status.pending {
-    color: #888;
-}
-
-.status.uploading {
-    color: #e6a23c;
-}
-
-.status.success {
-    color: #67c23a;
-}
-
-.status.error {
-    color: #f56c6c;
-}
-
-.status.conflict {
-    color: #e6a23c;
-}
-
-.progress-percent {
-    font-size: 12px;
-    color: #888;
-    min-width: 35px;
-    text-align: right;
-}
-
-.remove-btn {
-    background: none;
-    border: none;
-    color: #f56c6c;
-    cursor: pointer;
-    font-size: 14px;
-    padding: 4px 8px;
-}
-
-.remove-btn:disabled {
-    color: #ccc;
-    cursor: not-allowed;
-}
-
-.progress-bar-container {
-    width: 100%;
-    height: 4px;
-    background-color: #e0e0e0;
-    border-radius: 2px;
-    margin-top: 8px;
-    overflow: hidden;
-}
-
-.progress-bar {
-    height: 100%;
-    background-color: #4caf50;
-    transition: width 0.3s ease;
-}
-
-/* 上传按钮 */
-.upload-btn {
-    width: 100%;
-    padding: 12px;
-    background-color: #4caf50;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-size: 16px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: background-color 0.3s ease;
-}
-
-.upload-btn:hover:not(:disabled) {
-    background-color: #45a049;
-}
-
-.upload-btn:disabled {
-    background-color: #a5d6a7;
-    cursor: not-allowed;
-}
-
-/* 移动端适配 */
-@media (max-width: 480px) {
-    .music-admin-container {
-        padding: 12px;
-    }
-
-    h2 {
-        font-size: 18px;
-        margin-bottom: 16px;
-    }
-
-    .drop-zone {
-        padding: 30px 12px;
-    }
-
-    .drop-content .icon {
-        font-size: 36px;
-    }
-
-    .drop-content p {
-        font-size: 14px;
-    }
-
-    .queue-item {
-        padding: 10px;
-        margin-bottom: 8px;
-    }
-
-    .info {
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .info .filesize {
-        margin-left: 0;
-    }
-
-    .actions {
-        width: 100%;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .progress-percent {
-        min-width: auto;
-    }
-
-    .remove-btn {
-        padding: 4px 6px;
-        font-size: 12px;
-    }
-
-    .upload-btn {
-        padding: 10px;
-        font-size: 14px;
-    }
-
-    .error-banner {
-        padding: 10px 12px;
-        gap: 8px;
-    }
-
-    .error-icon {
-        font-size: 18px;
-    }
-
-    .error-title {
-        font-size: 13px;
-    }
-
-    .error-message {
-        font-size: 12px;
-    }
+.admin-main {
+  padding: 24px 32px;
+  max-width: 1200px;
 }
 </style>

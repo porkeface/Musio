@@ -1,87 +1,85 @@
 <template>
   <Glimmer />
 
-  <header class="header">
-    <nav id="nav">
-      <div id="nav-name">
-        <RouterLink to="/admin">陈彬彬の歌单</RouterLink>
-      </div>
-      <div id="nav-cat">
-        <ul>
-          <li>
-            <RouterLink to="/">首页</RouterLink>
-          </li>
-          <!-- <li>
-            <RouterLink to="/songs">歌曲</RouterLink>
-          </li> -->
-          <li>
-            <RouterLink to="/playlists">歌单</RouterLink>
-          </li>
-          <li>
-            <RouterLink to="/liked">喜欢</RouterLink>
-          </li>
-          <li>
-             <RouterLink to="/fm">FM</RouterLink>
-          </li>
-          <li>
-             <RouterLink to="/profile">关于我</RouterLink>
-          </li>
-<!-- 
-          <li>
-            <RouterLink to="/download">下载</RouterLink>
-          </li> -->
-        </ul>
-      </div>
+  <template v-if="!isAdminRoute">
+    <header class="header">
+      <nav id="nav">
+        <div id="nav-name">
+          <RouterLink to="/admin">陈彬彬の歌单</RouterLink>
+        </div>
+        <div id="nav-cat">
+          <ul>
+            <li>
+              <RouterLink to="/">首页</RouterLink>
+            </li>
+            <li>
+              <RouterLink to="/playlists">歌单</RouterLink>
+            </li>
+            <li>
+              <RouterLink to="/liked">喜欢</RouterLink>
+            </li>
+            <li>
+               <RouterLink to="/fm">FM</RouterLink>
+            </li>
+            <li>
+               <RouterLink to="/profile">关于我</RouterLink>
+            </li>
+          </ul>
+        </div>
 
-      <div id="nav-right">
-        <div id="nav-right-inner">
+        <div id="nav-right">
+          <div id="nav-right-inner">
 
-          <div id="search">
-            <form method="get" @submit.prevent="submitSearch" :class="{ 'active-form': showSearch }">
-              <input v-show="showSearch" type="search" class="search-input" placeholder="搜索..." v-model="query"
-                ref="searchInput" @blur="handleBlur" />
-              <button type="submit" class="search-btn" @click="toggleSearch">
-                <i class="fas fa-search"></i>
+            <div id="search">
+              <form method="get" @submit.prevent="submitSearch" :class="{ 'active-form': showSearch }">
+                <input v-show="showSearch" type="search" class="search-input" placeholder="搜索..." v-model="query"
+                  ref="searchInput" @blur="handleBlur" />
+                <button type="submit" class="search-btn" @click="toggleSearch">
+                  <i class="fas fa-search"></i>
+                </button>
+              </form>
+            </div>
+
+            <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+              <button id="mode-control" type="button">
+                <i class="fal fa-sun down"></i>
               </button>
-            </form>
-          </div>
-
-          <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
-            <button id="mode-control" type="button">
-              <i class="fal fa-sun down"></i>
-              <!-- <span class="visually-hidden bs-theme-text">主题颜色切换</span> -->
-            </button>
-            <ul v-show="showDrop">
-              <li>
-                <button type="button">
-                  <i class="fal fa-sun down"></i>
-                  <span>Light</span>
-                </button>
-              </li>
-              <li>
-                <button type="button">
-                  <i class="fal fa-moon down"></i>
-                  <span>Dark</span>
-                </button>
-              </li>
-              <li>
-                <button type="button">
-                  <i class="fas fa-adjust"></i>
-                  <span>Auto</span>
-                </button>
-              </li>
-            </ul>
+              <ul v-show="showDrop">
+                <li>
+                  <button type="button">
+                    <i class="fal fa-sun down"></i>
+                    <span>Light</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button">
+                    <i class="fal fa-moon down"></i>
+                    <span>Dark</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button">
+                    <i class="fas fa-adjust"></i>
+                    <span>Auto</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
-      </div>
-    </nav>
-  </header>
+      </nav>
+    </header>
 
-  <main>
-      <RouterView />
-  </main>
-  
-  <AudioControlsComponent />
+    <main>
+        <RouterView />
+    </main>
+
+    <AudioControlsComponent />
+  </template>
+
+  <template v-else>
+    <RouterView />
+  </template>
 </template>
 
 <script lang="ts" setup>
@@ -89,10 +87,13 @@
 import Glimmer from '@/components/Glimmer.vue';
 import AudioControlsComponent from '@/components/AudioControlsComponent.vue';
 
-import { ref, nextTick, onMounted, onUnmounted } from 'vue';
-import { RouterView, RouterLink, useRouter } from 'vue-router';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { RouterView, RouterLink, useRouter, useRoute } from 'vue-router';
 
 const router = useRouter();
+const route = useRoute();
+
+const isAdminRoute = computed(() => route.path.startsWith('/admin'));
 
 const showSearch = ref(false)
 const showDrop = ref(false)

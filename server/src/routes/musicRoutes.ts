@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { getMusicList, uploadMusic, toggleLike, toggleFavorite, getLikedSongs, getFavoritedSongs, searchMusic, recordPlay, getListeningStats } from "../controllers/musicController";
+import { getMusicList, uploadMusic, toggleLike, toggleFavorite, getLikedSongs, getFavoritedSongs, searchMusic, recordPlay, getListeningStats, adminGetSongs, adminUpdateSong, adminDeleteSong } from "../controllers/musicController";
 
 const router = express.Router();
 
@@ -72,5 +72,10 @@ router.post("/like", toggleLike);
 router.post("/favorite", toggleFavorite);
 router.post("/record-play", recordPlay);
 router.post("/upload", upload.single("musicFile"), uploadMusic);
+
+// Admin 路由
+router.get("/admin/songs", adminGetSongs);
+router.put("/admin/songs/:id", adminUpdateSong);
+router.delete("/admin/songs/:id", adminDeleteSong);
 
 export default router;

@@ -422,3 +422,114 @@ export const uploadMusic = async (req: Request, res: Response) => {
     });
   }
 };
+
+/**
+ * [Admin] 获取歌曲列表（分页，无用户状态）
+ */
+export const adminGetSongs = (req: Request, res: Response) => {
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
+  const offset = (page - 1) * limit;
+  const search = (req.query.search as string) || '';
+
+  try {
+    const searchTerm = search.trim() ? `%${escapeLike(search.trim())}%` : null;
+
+    let songs, total;
+    if (searchTerm) {
+      songs = musio
+        .prepare(
+          "SELECT * FROM allmusics WHERE title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\' ORDER BY created_at DESC LIMIT ? OFFSET ?"
+        )
+        .all(searchTerm, searchTerm, searchTerm, limit, offset);
+      total = (musio
+        .prepare(
+          "SELECT COUNT(*) as count FROM allmusics WHERE title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\'"
+        )
+        .get(searchTerm, searchTerm, searchTerm) as { count: number }).count;
+    } else {
+      songs = musio
+        .prepare("SELECT * FROM allmusics ORDER BY created_at DESC LIMIT ? OFFSET ?")
+        .all(limit, offset);
+      total = (musio.prepare("SELECT COUNT(*) as count FROM allmusics").get() as { count: number }).count;
+    }
+
+    res.status(200).json({ songs, total, page, limit });
+  } catch (error) {
+    console.error("获取歌曲列表失败:", error);
+    res.status(500).json({ error: "获取歌曲列表失败" });
+  }
+};
+
+/**
+ * [Admin] 更新歌曲信息
+ */
+export const adminUpdateSong = (req: Request, res: Response) => {
+  const songId = parseInt(req.params.id);
+  const { title, artist, album } = req.body as { title?: string; artist?: string; album?: string };
+
+  if (!songId || isNaN(songId)) {
+    res.status(400).json({ error: "无效的歌曲 ID" });
+    return;
+  }
+
+  if (!title?.trim()) {
+    res.status(400).json({ error: "歌曲标题不能为空" });
+    return;
+  }
+
+  try {
+    const result = musio
+      .prepare("UPDATE allmusics SET title = ?, artist = ?, album = ? WHERE id = ?")
+      .run(title.trim(), artist?.trim() || "未知歌手", album?.trim() || "未知专辑", songId);
+
+    if (result.changes === 0) {
+      res.status(404).json({ error: "歌曲不存在" });
+      return;
+    }
+
+    const updated = musio.prepare("SELECT * FROM allmusics WHERE id = ?").get(songId);
+    res.status(200).json({ message: "更新成功", data: updated });
+  } catch (error) {
+    console.error("更新歌曲失败:", error);
+    res.status(500).json({ error: "更新歌曲失败" });
+  }
+};
+
+/**
+ * [Admin] 删除歌曲（级联清理所有关联数据 + 物理文件）
+ */
+export const adminDeleteSong = (req: Request, res: Response) => {
+  const songId = parseInt(req.params.id);
+
+  if (!songId || isNaN(songId)) {
+    res.status(400).json({ error: "无效的歌曲 ID" });
+    return;
+  }
+
+  try {
+    // 先获取文件路径
+    const song = musio.prepare("SELECT filename FROM allmusics WHERE id = ?").get(songId) as { filename: string } | undefined;
+
+    if (!song) {
+      res.status(404).json({ error: "歌曲不存在" });
+      return;
+    }
+
+    // 级联删除所有关联数据
+    musio.prepare("DELETE FROM user_likes WHERE song_id = ?").run(songId);
+    musio.prepare("DELETE FROM user_favorites WHERE song_id = ?").run(songId);
+    musio.prepare("DELETE FROM playlist_songs WHERE song_id = ?").run(songId);
+    musio.prepare("DELETE FROM play_history WHERE song_id = ?").run(songId);
+    musio.prepare("DELETE FROM allmusics WHERE id = ?").run(songId);
+
+    // 删除物理文件
+    const filePath = path.join(__dirname, "../../uploads/music", song.filename);
+    safeDeleteFile(filePath);
+
+    res.status(200).json({ message: "歌曲已删除" });
+  } catch (error) {
+    console.error("删除歌曲失败:", error);
+    res.status(500).json({ error: "删除歌曲失败" });
+  }
+};

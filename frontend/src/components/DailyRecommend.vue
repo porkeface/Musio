@@ -38,10 +38,23 @@ import type { Song } from '@/types/song';
 const songsStore = useSongsStore();
 const recommendSongs = ref<Song[]>([]);
 
-const shuffleArray = <T,>(arr: T[]): T[] => {
+// 基于日期的伪随机数生成器（同一天产生相同结果）
+const dateSeed = (): number => {
+  const d = new Date();
+  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  let x = seed;
+  x = ((x >> 16) ^ x) * 0x45d9f3b;
+  x = ((x >> 16) ^ x) * 0x45d9f3b;
+  x = (x >> 16) ^ x;
+  return (x & 0x7fffffff) / 0x7fffffff;
+};
+
+const seededShuffle = <T,>(arr: T[]): T[] => {
   const a = [...arr];
+  let seed = dateSeed();
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    seed = ((seed * 9301 + 49297) % 233280) / 233280;
+    const j = Math.floor(seed * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -49,12 +62,14 @@ const shuffleArray = <T,>(arr: T[]): T[] => {
 
 const refreshRecommend = async () => {
   await songsStore.fetchSongs();
-  recommendSongs.value = shuffleArray(songsStore.songs).slice(0, 6);
+  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
 };
 
 onMounted(async () => {
-  await songsStore.fetchSongs();
-  recommendSongs.value = shuffleArray(songsStore.songs).slice(0, 6);
+  if (songsStore.songs.length === 0) {
+    await songsStore.fetchSongs();
+  }
+  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
 });
 
 const playSong = (song: Song) => {

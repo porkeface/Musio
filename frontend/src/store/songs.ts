@@ -18,6 +18,10 @@ export const useSongsStore = defineStore('songs', () => {
   const currentSong = ref<Song | null>(null) // 当前播放歌曲
   const isPlaying = ref(false) // 是否正在播放
   const playMode = ref<PlayMode>('sequence') // 播放模式
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  const playHistory: string[] = [] // 播放历史栈（fingerprint），用于随机模式回退
+  const playHistoryIndex = ref(-1)
 
   // --- Getters ---
   const currentSongUrl = computed(() => {
@@ -38,6 +42,11 @@ export const useSongsStore = defineStore('songs', () => {
     currentSong.value = song
     isPlaying.value = true
     addRecentlyPlayed(song)
+
+    // 维护播放历史栈
+    playHistory.push(song.fingerprint)
+    if (playHistory.length > 100) playHistory.shift()
+    playHistoryIndex.value = playHistory.length - 1
 
     // 记录播放历史
     try {
@@ -75,6 +84,8 @@ export const useSongsStore = defineStore('songs', () => {
       return;
     }
 
+    // 循环模式：由调用方（AudioControlsComponent）处理重播
+    // 这里也支持：如果外部直接调用 playNext，则跳到下一首
     if (playMode.value === 'random') {
       const randomIndex = Math.floor(Math.random() * songs.value.length);
       setCurrentSong(songs.value[randomIndex]);
@@ -87,13 +98,24 @@ export const useSongsStore = defineStore('songs', () => {
   }
 
   /**
-   * 播放上一首
+   * 播放上一首（随机模式下从历史栈回退）
    */
   function playPrev() {
     if (songs.value.length === 0) return;
     if (!currentSong.value) {
       setCurrentSong(songs.value[0]);
       return;
+    }
+
+    if (playMode.value === 'random' && playHistoryIndex.value > 0) {
+      playHistoryIndex.value--;
+      const fp = playHistory[playHistoryIndex.value];
+      const song = songs.value.find(s => s.fingerprint === fp);
+      if (song) {
+        currentSong.value = song;
+        isPlaying.value = true;
+        return;
+      }
     }
 
     const currentIndex = songs.value.findIndex(s => s.fingerprint === currentSong.value?.fingerprint);
@@ -103,13 +125,17 @@ export const useSongsStore = defineStore('songs', () => {
 
   async function fetchSongs() {
     const userId = getCurrentUserId()
+    loading.value = true
+    error.value = null
     try {
       const response = await fetch(`/api/music/list?user_id=${encodeURIComponent(userId)}`)
       if (!response.ok) throw new Error('获取音乐列表失败')
       const data = await response.json()
       songs.value = data
-    } catch (error) {
-      console.error('fetchSongs error:', error)
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : '获取音乐列表失败'
+    } finally {
+      loading.value = false
     }
   }
 
@@ -120,8 +146,8 @@ export const useSongsStore = defineStore('songs', () => {
       if (!response.ok) throw new Error('获取喜欢列表失败')
       const data = await response.json()
       likedSongs.value = data
-    } catch (error) {
-      console.error('fetchLikedSongs error:', error)
+    } catch (e) {
+      console.error('fetchLikedSongs error:', e)
     }
   }
 
@@ -160,6 +186,8 @@ export const useSongsStore = defineStore('songs', () => {
     currentSong,
     isPlaying,
     playMode,
+    loading,
+    error,
     currentSongUrl,
     getCurrentUserId,
     setCurrentSong,

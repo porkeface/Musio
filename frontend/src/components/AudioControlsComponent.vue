@@ -6,6 +6,7 @@
       @timeupdate="onTimeUpdate"
       @loadedmetadata="onLoadedMetadata"
       @ended="onPlaybackEnded"
+      @error="onAudioError"
     ></audio>
 
     <div class="player-content" v-if="songsStore.currentSong">
@@ -90,7 +91,8 @@ const songsStore = useSongsStore();
 
 const currentTime = ref(0);
 const duration = ref(0);
-const volume = ref(0.7);
+const VOLUME_KEY = 'musio_volume';
+const volume = ref(parseFloat(localStorage.getItem(VOLUME_KEY) || '0.7'));
 const showDetail = ref(false);
 let playTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
@@ -138,6 +140,10 @@ const onLoadedMetadata = () => {
   if (audioPlayer.value) {
     duration.value = audioPlayer.value.duration;
   }
+};
+
+const onAudioError = () => {
+  songsStore.isPlaying = false;
 };
 
 const onPlaybackEnded = () => {
@@ -191,6 +197,7 @@ watch(volume, (newVol) => {
   if (audioPlayer.value) {
     audioPlayer.value.volume = newVol;
   }
+  localStorage.setItem(VOLUME_KEY, String(newVol));
 });
 
 onMounted(() => {

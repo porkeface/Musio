@@ -26,9 +26,7 @@ server: {
     
     // 添加 信任主机 允许访问
     allowedHosts: [
-      '7bf4ff740637.ngrok-free.app', 
       'localhost',
-      'all',
     ],
 
     // 代理配置 - 将 /api 请求转发到后端

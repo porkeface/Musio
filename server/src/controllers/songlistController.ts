@@ -59,10 +59,11 @@ export const deleteSonglist = (req: Request, res: Response) => {
   }
 
   try {
-    // 删除歌单歌曲关联
-    musio.prepare('DELETE FROM playlist_songs WHERE playlist_id = ?').run(id);
-    // 删除歌单
-    const result = musio.prepare('DELETE FROM songlists WHERE id = ?').run(id);
+    // 删除歌单及其歌曲关联（事务保证原子性）
+    const result = musio.transaction(() => {
+      musio.prepare('DELETE FROM playlist_songs WHERE playlist_id = ?').run(id);
+      return musio.prepare('DELETE FROM songlists WHERE id = ?').run(id);
+    })();
     if (result.changes === 0) {
       res.status(404).json({ error: '歌单不存在' });
       return;
@@ -119,13 +120,20 @@ export const addSongToPlaylist = (req: Request, res: Response) => {
   }
 
   try {
-    // 获取下一个 objects 值
+    // 检查是否已存在
+    const exists = musio
+      .prepare('SELECT 1 FROM playlist_songs WHERE playlist_id = ? AND song_fp = ?')
+      .get(playlist_id, song_fp);
+    if (exists) {
+      res.status(200).json({ message: '歌曲已在歌单中' });
+      return;
+    }
+
     const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM playlist_songs WHERE playlist_id = ?").get(playlist_id) as { next: number };
-    // 获取歌曲标题
     const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
     const title = song?.title || '未知歌曲';
     musio
-      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_fp, title, objects) VALUES (?, ?, ?, ?)')
+      .prepare('INSERT INTO playlist_songs (playlist_id, song_fp, title, objects) VALUES (?, ?, ?, ?)')
       .run(playlist_id, song_fp, title, maxRow.next);
     res.status(200).json({ message: '已添加到歌单' });
   } catch (error) {

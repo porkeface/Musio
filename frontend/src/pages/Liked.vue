@@ -68,17 +68,16 @@
 </template>
 
 <script setup lang="ts" name="Liked">
-import { ref, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
 import BaseLayout from '@/components/BaseLayout.vue';
 
 const songsStore = useSongsStore();
-const songs = ref<Song[]>([]);
+const songs = computed(() => songsStore.likedSongs);
 
 onMounted(async () => {
   await songsStore.fetchLikedSongs();
-  songs.value = songsStore.likedSongs;
 });
 
 const playSong = (song: Song) => {
@@ -87,13 +86,14 @@ const playSong = (song: Song) => {
 
 const playAll = () => {
   if (songs.value.length > 0) {
+    // 将喜欢列表设为播放队列
+    songsStore.songs = [...songs.value];
     playSong(songs.value[0]);
   }
 };
 
 const handleToggleLike = async (song: Song) => {
   await songsStore.toggleLike(song.fingerprint);
-  songs.value = songs.value.filter(s => s.fingerprint !== song.fingerprint);
 };
 </script>
 

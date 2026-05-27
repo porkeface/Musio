@@ -122,6 +122,7 @@ const submitSearch = () => {
   }
   router.push({ path: '/search', query: { q: query.value.trim() } });
   showSearch.value = false;
+  query.value = '';
 };
 
 // 输入框失去焦点逻辑
@@ -144,14 +145,20 @@ const handleGlobalClick = (e: MouseEvent) => {
 };
 
 
-// 滚动事件处理
+// 滚动事件处理（节流）
+let scrollTicking = false;
 const handleScroll = () => {
-  const header = document.querySelector('.header');
-  if (window.scrollY > 0) {
-    header?.classList.add('sticky');
-  } else {
-    header?.classList.remove('sticky');
-  }
+  if (scrollTicking) return;
+  scrollTicking = true;
+  requestAnimationFrame(() => {
+    const header = document.querySelector('.header');
+    if (window.scrollY > 0) {
+      header?.classList.add('sticky');
+    } else {
+      header?.classList.remove('sticky');
+    }
+    scrollTicking = false;
+  });
 };
 
 onMounted(() => {

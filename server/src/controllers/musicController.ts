@@ -66,7 +66,7 @@ export const getMusicList = (req: Request, res: Response) => {
 };
 
 /**
- * 切换喜欢状态（原子操作，避免竞态条件）
+ * 切换喜欢状态（事务原子操作）
  */
 export const toggleLike = (req: Request, res: Response) => {
   const { user_id, song_fp } = req.body as { user_id: string; song_fp: string };
@@ -77,24 +77,25 @@ export const toggleLike = (req: Request, res: Response) => {
   }
 
   try {
-    // 先尝试删除，如果存在则为取消喜欢
-    const deleteResult = musio
-      .prepare("DELETE FROM user_likes WHERE song_fp = ?")
-      .run(song_fp);
+    const result = musio.transaction(() => {
+      const deleteResult = musio
+        .prepare("DELETE FROM user_likes WHERE user_id = ? AND song_fp = ?")
+        .run(user_id, song_fp);
 
-    if (deleteResult.changes > 0) {
-      res.status(200).json({ is_liked: 0, message: "已取消喜欢" });
-    } else {
-      // 获取下一个 objects 值
+      if (deleteResult.changes > 0) {
+        return { is_liked: 0 };
+      }
+
       const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM user_likes").get() as { next: number };
-      // 查找歌曲标题
       const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
       const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT OR IGNORE INTO user_likes (song_fp, user_id, title, objects) VALUES (?, ?, ?, ?)")
-        .run(song_fp, user_id, title, maxRow.next);
-      res.status(200).json({ is_liked: 1, message: "已添加到喜欢" });
-    }
+        .prepare("INSERT INTO user_likes (user_id, song_fp, title, objects) VALUES (?, ?, ?, ?)")
+        .run(user_id, song_fp, title, maxRow.next);
+      return { is_liked: 1 };
+    })();
+
+    res.status(200).json({ ...result, message: result.is_liked ? "已添加到喜欢" : "已取消喜欢" });
   } catch (error) {
     console.error("切换喜欢状态失败:", error);
     res.status(500).json({ error: "操作失败" });
@@ -102,7 +103,7 @@ export const toggleLike = (req: Request, res: Response) => {
 };
 
 /**
- * 切换收藏状态（原子操作，避免竞态条件）
+ * 切换收藏状态（事务原子操作）
  */
 export const toggleFavorite = (req: Request, res: Response) => {
   const { user_id, song_fp } = req.body as { user_id: string; song_fp: string };
@@ -113,23 +114,25 @@ export const toggleFavorite = (req: Request, res: Response) => {
   }
 
   try {
-    const deleteResult = musio
-      .prepare("DELETE FROM user_favorites WHERE user_id = ? AND song_fp = ?")
-      .run(user_id, song_fp);
+    const result = musio.transaction(() => {
+      const deleteResult = musio
+        .prepare("DELETE FROM user_favorites WHERE user_id = ? AND song_fp = ?")
+        .run(user_id, song_fp);
 
-    if (deleteResult.changes > 0) {
-      res.status(200).json({ is_favorited: 0, message: "已取消收藏" });
-    } else {
-      // 获取下一个 objects 值
+      if (deleteResult.changes > 0) {
+        return { is_favorited: 0 };
+      }
+
       const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM user_favorites").get() as { next: number };
-      // 获取歌曲标题
       const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
       const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT OR IGNORE INTO user_favorites (user_id, song_fp, title, objects) VALUES (?, ?, ?, ?)")
+        .prepare("INSERT INTO user_favorites (user_id, song_fp, title, objects) VALUES (?, ?, ?, ?)")
         .run(user_id, song_fp, title, maxRow.next);
-      res.status(200).json({ is_favorited: 1, message: "已添加到收藏" });
-    }
+      return { is_favorited: 1 };
+    })();
+
+    res.status(200).json({ ...result, message: result.is_favorited ? "已添加到收藏" : "已取消收藏" });
   } catch (error) {
     console.error("切换收藏状态失败:", error);
     res.status(500).json({ error: "操作失败" });
@@ -187,7 +190,7 @@ export const getFavoritedSongs = (req: Request, res: Response) => {
 };
 
 /**
- * 记录播放历史（5秒内同一首歌不重复记录）
+ * 记录播放历史（5秒内同一用户同一首歌不重复记录）
  */
 export const recordPlay = (req: Request, res: Response) => {
   const { user_id, song_fp } = req.body as { user_id: string; song_fp: string };
@@ -198,31 +201,29 @@ export const recordPlay = (req: Request, res: Response) => {
   }
 
   try {
-    // 检查歌曲是否已存在于播放历史
-    const existing = musio
-      .prepare("SELECT song_fp, played_at FROM play_history WHERE song_fp = ?")
-      .get(song_fp) as { song_fp: string; played_at: string } | undefined;
+    musio.transaction(() => {
+      const existing = musio
+        .prepare("SELECT played_at FROM play_history WHERE user_id = ? AND song_fp = ?")
+        .get(user_id, song_fp) as { played_at: string } | undefined;
 
-    if (existing) {
-      // 检查最近5秒内是否重复
-      const recent = musio
-        .prepare("SELECT song_fp FROM play_history WHERE song_fp = ? AND played_at >= datetime('now', '-5 seconds')")
-        .get(song_fp);
+      if (existing) {
+        const recent = musio
+          .prepare("SELECT id FROM play_history WHERE user_id = ? AND song_fp = ? AND played_at >= datetime('now', '-5 seconds')")
+          .get(user_id, song_fp);
 
-      if (!recent) {
-        // 更新播放次数和时间
+        if (!recent) {
+          musio
+            .prepare("UPDATE play_history SET objects = objects + 1, played_at = CURRENT_TIMESTAMP WHERE user_id = ? AND song_fp = ?")
+            .run(user_id, song_fp);
+        }
+      } else {
+        const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
+        const title = song?.title || '未知歌曲';
         musio
-          .prepare("UPDATE play_history SET objects = objects + 1, played_at = CURRENT_TIMESTAMP WHERE song_fp = ?")
-          .run(song_fp);
+          .prepare("INSERT INTO play_history (user_id, song_fp, title, objects) VALUES (?, ?, ?, 1)")
+          .run(user_id, song_fp, title);
       }
-    } else {
-      // 获取歌曲标题并插入新记录
-      const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
-      const title = song?.title || '未知歌曲';
-      musio
-        .prepare("INSERT INTO play_history (user_id, song_fp, title, objects) VALUES (?, ?, ?, 1)")
-        .run(user_id, song_fp, title);
-    }
+    })();
     res.status(200).json({ message: "播放记录已保存" });
   } catch (error) {
     console.error("记录播放历史失败:", error);
@@ -289,10 +290,10 @@ export const getListeningStats = (req: Request, res: Response) => {
 };
 
 /**
- * 转义 LIKE 通配符
+ * 转义 LIKE 通配符（包括反斜杠本身）
  */
 const escapeLike = (str: string): string => {
-  return str.replace(/[%_]/g, (ch) => `\\${ch}`);
+  return str.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 };
 
 /**
@@ -542,12 +543,14 @@ export const adminDeleteSong = (req: Request, res: Response) => {
       return;
     }
 
-    // 级联删除所有关联数据
-    musio.prepare("DELETE FROM user_likes WHERE song_fp = ?").run(songFp);
-    musio.prepare("DELETE FROM user_favorites WHERE song_fp = ?").run(songFp);
-    musio.prepare("DELETE FROM playlist_songs WHERE song_fp = ?").run(songFp);
-    musio.prepare("DELETE FROM play_history WHERE song_fp = ?").run(songFp);
-    musio.prepare("DELETE FROM allmusics WHERE fingerprint = ?").run(songFp);
+    // 级联删除所有关联数据（事务保证原子性）
+    musio.transaction(() => {
+      musio.prepare("DELETE FROM user_likes WHERE song_fp = ?").run(songFp);
+      musio.prepare("DELETE FROM user_favorites WHERE song_fp = ?").run(songFp);
+      musio.prepare("DELETE FROM playlist_songs WHERE song_fp = ?").run(songFp);
+      musio.prepare("DELETE FROM play_history WHERE song_fp = ?").run(songFp);
+      musio.prepare("DELETE FROM allmusics WHERE fingerprint = ?").run(songFp);
+    })();
 
     // 删除物理文件
     const filePath = path.join(__dirname, "../../uploads/music", song.filename);

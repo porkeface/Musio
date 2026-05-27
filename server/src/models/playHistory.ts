@@ -4,10 +4,12 @@ import musio from './musio';
 musio.exec(`
   CREATE TABLE IF NOT EXISTS play_history (
     objects INTEGER DEFAULT 0,
-    song_fp TEXT PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL,
+    song_fp TEXT NOT NULL,
     title TEXT NOT NULL,
-    played_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    played_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, song_fp)
   )
 `);
 

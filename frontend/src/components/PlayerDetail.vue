@@ -80,6 +80,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { searchLyrics, parseLRC, getCurrentLyricIndex } from '@/utils/lyrics';
 import type { LyricLine } from '@/utils/lyrics';
 import type { Song } from '@/types/song';
+import { hashString } from '@/utils/hashString';
 
 const props = defineProps<{
   show: boolean;
@@ -95,24 +96,28 @@ const currentLineIndex = ref(-1);
 const lyrics = ref<LyricLine[]>([]);
 const loadingLyrics = ref(false);
 const isUserScrolling = ref(false);
-let scrollTimer: any = null;
+let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+let lyricsAbort: AbortController | null = null;
 
 watch(() => props.song, async (newSong) => {
+  if (lyricsAbort) { lyricsAbort.abort(); lyricsAbort = null; }
   if (!newSong) { lyrics.value = []; return; }
   loadingLyrics.value = true;
   lyrics.value = [];
   currentLineIndex.value = -1;
+  lyricsAbort = new AbortController();
   try {
     const data = await searchLyrics(newSong.title, newSong.artist, newSong.album);
+    if (lyricsAbort.signal.aborted) return;
     if (data?.syncedLyrics) {
       lyrics.value = parseLRC(data.syncedLyrics);
     } else if (data?.plainLyrics) {
       lyrics.value = data.plainLyrics.split('\n').map((text, i) => ({ time: i * 5, text }));
     }
-  } catch (e) { 
-    lyrics.value = []; 
-  } finally { 
-    loadingLyrics.value = false; 
+  } catch (e) {
+    if (!lyricsAbort.signal.aborted) lyrics.value = [];
+  } finally {
+    if (!lyricsAbort.signal.aborted) loadingLyrics.value = false;
   }
 }, { immediate: true });
 
@@ -157,13 +162,13 @@ onBeforeUnmount(() => {
 
 const dynamicBg = computed(() => {
   const colors = [['#4a148c', '#1a237e'], ['#004d40', '#006064'], ['#1a1a1a', '#333333']];
-  const idx = (props.song?.id || 0) % colors.length;
+  const idx = props.song ? hashString(props.song.fingerprint) % colors.length : 0;
   return { background: `linear-gradient(135deg, ${colors[idx][0]}ee 0%, ${colors[idx][1]}ee 100%)` };
 });
 
 const coverStyle = computed(() => {
   const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4']];
-  const idx = (props.song?.id || 0) % colors.length;
+  const idx = props.song ? hashString(props.song.fingerprint) % colors.length : 0;
   return { background: `linear-gradient(135deg, ${colors[idx][0]}, ${colors[idx][1]})` };
 });
 

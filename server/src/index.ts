@@ -18,8 +18,11 @@ import adminRoutes from "./routes/adminRoutes";
 const app = express();
 
 // 中间件
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map(s => s.trim())
+  : ['http://localhost:8080', 'http://localhost:5173'];
+app.use(cors({ origin: allowedOrigins }));
+app.use(express.json({ limit: '10mb' }));
 
 // 静态资源托管
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
@@ -102,7 +105,7 @@ app.use(
   },
 );
 
-const PORT = 3000;
+const PORT = parseInt(process.env.PORT || '3000', 10);
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 后端服务器已模块化重构，监听端口 ${PORT}`);
 });

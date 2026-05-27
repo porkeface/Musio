@@ -33,7 +33,14 @@ onMounted(() => {
 });
 
 const playSong = (song: RecentSong) => {
-  songsStore.setCurrentSong(song as Song);
+  const fullSong: Song = {
+    ...song,
+    album: null,
+    size: null,
+    format: song.format || null,
+    created_at: new Date(song.playedAt).toISOString(),
+  };
+  songsStore.setCurrentSong(fullSong);
 };
 </script>
 

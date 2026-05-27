@@ -4,10 +4,11 @@ import musio from './musio';
 musio.exec(`
   CREATE TABLE IF NOT EXISTS user_likes (
     objects INTEGER DEFAULT 0,
-    song_fp TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
+    song_fp TEXT NOT NULL,
     title TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, song_fp)
   )
 `);
 

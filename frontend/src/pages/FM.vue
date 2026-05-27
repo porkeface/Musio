@@ -126,45 +126,48 @@ const toggleScenePlay = () => {
     songsStore.togglePlay();
   } else {
     const sceneSong: Song = {
-      id: Date.now(),
       title: currentScene.value.name,
       artist: '氛围空间',
       url: currentScene.value.url,
-      filename: 'ambience.mp3',
-      fingerprint: 'fm-scene',
+      filename: `scene-${currentScene.value.id}.mp3`,
+      fingerprint: `fm-scene-${currentScene.value.id}`,
       created_at: new Date().toISOString(),
-      album: 'Musio FM'
-    } as Song;
+      album: 'Musio FM',
+      size: null,
+      format: 'mp3',
+    };
     songsStore.setCurrentSong(sceneSong);
   }
 };
 
 const playLofi = (stream: StreamInfo) => {
   const lofiSong: Song = {
-    id: Date.now(),
     title: stream.name,
     artist: 'Lofi Radio',
     url: stream.url,
     filename: 'lofi.mp3',
-    fingerprint: 'lofi-radio',
+    fingerprint: `lofi-${stream.name.replace(/\s+/g, '-').toLowerCase()}`,
     created_at: new Date().toISOString(),
-    album: 'Live Stream'
-  } as Song;
+    album: 'Live Stream',
+    size: null,
+    format: 'mp3',
+  };
   songsStore.setCurrentSong(lofiSong);
 };
 
 const playPodcast = (podcast: PodcastInfo) => {
   if (podcast.audioUrl || podcast.url) {
     const podcastSong: Song = {
-      id: Date.now(),
       title: podcast.title,
       artist: podcast.author,
       url: podcast.audioUrl || podcast.url,
       filename: 'podcast.mp3',
-      fingerprint: 'podcast-item',
+      fingerprint: `podcast-${podcast.title.replace(/\s+/g, '-').toLowerCase()}`,
       created_at: new Date().toISOString(),
-      album: 'Podcast'
-    } as Song;
+      album: 'Podcast',
+      size: null,
+      format: 'mp3',
+    };
     songsStore.setCurrentSong(podcastSong);
   }
 };

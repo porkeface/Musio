@@ -185,6 +185,119 @@ export const getFavoritedSongs = (req: Request, res: Response) => {
 };
 
 /**
+ * 记录播放历史
+ */
+export const recordPlay = (req: Request, res: Response) => {
+  const { user_id, song_id } = req.body as { user_id: string; song_id: number };
+
+  if (!user_id || !song_id) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
+  try {
+    musio
+      .prepare('INSERT INTO play_history (user_id, song_id) VALUES (?, ?)')
+      .run(user_id, song_id);
+    res.status(200).json({ message: "播放记录已保存" });
+  } catch (error) {
+    console.error("记录播放历史失败:", error);
+    res.status(500).json({ error: "操作失败" });
+  }
+};
+
+/**
+ * 获取听歌统计数据
+ */
+export const getListeningStats = (req: Request, res: Response) => {
+  const userId = (req.query.user_id as string) || 'default';
+
+  try {
+    // 获取总播放次数
+    const totalPlays = musio
+      .prepare('SELECT COUNT(*) as count FROM play_history WHERE user_id = ?')
+      .get(userId) as { count: number };
+
+    // 获取最近7天每天的播放次数
+    const weekData = musio
+      .prepare(`
+        SELECT
+          CAST(strftime('%w', played_at) AS INTEGER) as day_of_week,
+          COUNT(*) as count
+        FROM play_history
+        WHERE user_id = ? AND played_at >= datetime('now', '-7 days')
+        GROUP BY day_of_week
+        ORDER BY day_of_week
+      `)
+      .all(userId) as { day_of_week: number; count: number }[];
+
+    // 获取最常听的艺术家
+    const topArtists = musio
+      .prepare(`
+        SELECT m.artist, COUNT(*) as play_count
+        FROM play_history ph
+        JOIN allmusics m ON ph.song_id = m.id
+        WHERE ph.user_id = ?
+        GROUP BY m.artist
+        ORDER BY play_count DESC
+        LIMIT 5
+      `)
+      .all(userId) as { artist: string; play_count: number }[];
+
+    // 构建一周数据（周日到周六）
+    const weekStats = Array(7).fill(0);
+    weekData.forEach(item => {
+      // SQLite 的 %w: 0=周日, 1=周一, ..., 6=周六
+      // 转换为: 0=周一, 1=周二, ..., 6=周日
+      const index = item.day_of_week === 0 ? 6 : item.day_of_week - 1;
+      weekStats[index] = item.count;
+    });
+
+    res.status(200).json({
+      total_plays: totalPlays.count,
+      week_data: weekStats,
+      top_artists: topArtists
+    });
+  } catch (error) {
+    console.error("获取听歌统计失败:", error);
+    res.status(500).json({ error: "获取统计数据失败" });
+  }
+};
+
+/**
+ * 搜索歌曲
+ */
+export const searchMusic = (req: Request, res: Response) => {
+  const query = (req.query.q as string) || '';
+  const userId = (req.query.user_id as string) || 'default';
+
+  if (!query.trim()) {
+    res.status(400).json({ error: "搜索关键词不能为空" });
+    return;
+  }
+
+  try {
+    const searchTerm = `%${query.trim()}%`;
+    const musics = musio
+      .prepare(`
+        SELECT m.*,
+          EXISTS(SELECT 1 FROM user_likes l WHERE l.user_id = ? AND l.song_id = m.id) as is_liked,
+          EXISTS(SELECT 1 FROM user_favorites f WHERE f.user_id = ? AND f.song_id = m.id) as is_favorited
+        FROM allmusics m
+        WHERE m.title LIKE ? OR m.artist LIKE ? OR m.album LIKE ?
+        ORDER BY m.created_at DESC
+        LIMIT 50
+      `)
+      .all(userId, userId, searchTerm, searchTerm, searchTerm);
+
+    res.status(200).json(musics);
+  } catch (error) {
+    console.error("搜索歌曲失败:", error);
+    res.status(500).json({ error: "搜索失败" });
+  }
+};
+
+/**
  * 歌曲上传处理
  */
 export const uploadMusic = (req: Request, res: Response) => {

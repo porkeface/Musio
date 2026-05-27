@@ -27,7 +27,7 @@
           </div>
           <div class="playlist-info">
             <span class="playlist-name">{{ songlist.name }}</span>
-            <span class="playlist-meta">歌单 · 共有 0 首歌曲</span>
+            <span class="playlist-meta">歌单 · 共有 {{ songlist.song_count || 0 }} 首歌曲</span>
           </div>
         </RouterLink>
       </div>

@@ -11,6 +11,7 @@ export interface Song {
   fingerprint: string;
   created_at: string;
   is_liked?: number;      // 用户是否喜欢
+  is_favorited?: number;  // 用户是否收藏
 }
 
 // 歌单模型接口
@@ -18,6 +19,7 @@ export interface Songlist {
   id: string; // 歌单唯一 ID
   name: string; // 歌单名称
   to: string; // 路由跳转地址
+  song_count?: number; // 歌曲数量
 }
 
 // 管理后台使用的上传项状态

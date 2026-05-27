@@ -126,7 +126,6 @@ onMounted(() => {
     nextTick(() => {
         if (fileInputRef.value) {
             fileInputRef.value.addEventListener("change", handleFileSelect);
-            console.log("[Admin] 原生 change 事件监听器已绑定");
         }
     });
 });
@@ -225,30 +224,24 @@ const validateFile = (file: File): { valid: boolean; error?: string } => {
  * 处理文件列表
  */
 const processFiles = async (files: FileList | File[]) => {
-    console.log('[Admin] processFiles 被调用，文件数:', files.length);
     for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        console.log('[Admin] 处理文件:', file.name, file.type, file.size);
 
         // 验证文件
         const validation = validateFile(file);
-        console.log('[Admin] 验证结果:', validation);
         if (!validation.valid) {
             continue;
         }
 
         // 解析元数据
-        console.log('[Admin] 开始解析元数据...');
         const metadata = await parseAudioTags(file);
-        console.log('[Admin] 元数据解析完成:', metadata);
-        
+
         uploadQueue.value.push({
             file,
             metadata,
             status: "pending",
             progress: 0,
         });
-        console.log('[Admin] 文件已添加到队列，当前队列长度:', uploadQueue.value.length);
     }
 };
 
@@ -261,11 +254,8 @@ const triggerFileInput = () => fileInputRef.value?.click();
  * 处理文件选择事件
  */
 const handleFileSelect = (event: Event) => {
-    console.log('[Admin] 文件选择事件触发', event);
     const target = event.target as HTMLInputElement;
-    console.log('[Admin] 选择文件数量:', target.files?.length);
     if (target.files && target.files.length > 0) {
-        console.log('[Admin] 文件列表:', target.files);
         processFiles(target.files);
     }
     // 延迟清空 input value，避免连续选择同一文件时 change 事件不触发
@@ -348,7 +338,7 @@ const uploadAll = async () => {
                     reject(new Error("上传超时，请尝试更小的文件或检查网络"));
                 });
 
-                xhr.open("POST", "/upload");
+                xhr.open("POST", "/api/music/upload");
                 xhr.send(formData);
             });
 

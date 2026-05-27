@@ -34,10 +34,22 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  function setCurrentSong(song: Song) {
+  async function setCurrentSong(song: Song) {
     currentSong.value = song
     isPlaying.value = true
     addRecentlyPlayed(song)
+
+    // 记录播放历史
+    try {
+      const userId = getCurrentUserId()
+      await fetch('/api/music/record-play', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, song_id: song.id })
+      })
+    } catch (error) {
+      // 静默失败，不影响播放体验
+    }
   }
 
   function togglePlay() {

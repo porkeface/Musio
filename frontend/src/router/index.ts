@@ -24,6 +24,10 @@ const router = createRouter({
       component: () => import('@/pages/PlaylistDetail.vue'),
     },
     {
+      path: '/search',
+      component: () => import('@/pages/Search.vue'),
+    },
+    {
       path: '/download',
       component: () => import('@/pages/Download.vue'),
     },

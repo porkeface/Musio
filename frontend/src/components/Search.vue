@@ -78,20 +78,18 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-main{
+main {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100%;
     width: auto;
-    background-color: aquamarine;
 }
-form { 
-background-color: bisque;
-  display: flex;
-  align-items: center;
-  border-radius: 15px;
 
+form {
+    display: flex;
+    align-items: center;
+    border-radius: 15px;
 }
 
 /* 输入框显示时额外的样式 */

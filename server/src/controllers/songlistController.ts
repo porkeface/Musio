@@ -6,7 +6,17 @@ import musio from '../models/musio';
  */
 export const getSonglists = (req: Request, res: Response) => {
   try {
-    const songlists = musio.prepare('SELECT id, name, route_to as "to" FROM songlists ORDER BY created_at ASC').all();
+    const songlists = musio.prepare(`
+      SELECT
+        s.id,
+        s.name,
+        s.route_to as "to",
+        COUNT(ps.song_id) as song_count
+      FROM songlists s
+      LEFT JOIN playlist_songs ps ON s.id = ps.playlist_id
+      GROUP BY s.id, s.name, s.route_to
+      ORDER BY s.created_at ASC
+    `).all();
     res.status(200).json(songlists);
   } catch (error) {
     console.error('获取歌单列表失败:', error);

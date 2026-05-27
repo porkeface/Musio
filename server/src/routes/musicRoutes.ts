@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { getMusicList, uploadMusic, toggleLike, toggleFavorite, getLikedSongs, getFavoritedSongs } from "../controllers/musicController";
+import { getMusicList, uploadMusic, toggleLike, toggleFavorite, getLikedSongs, getFavoritedSongs, searchMusic, recordPlay, getListeningStats } from "../controllers/musicController";
 
 const router = express.Router();
 
@@ -67,8 +67,11 @@ const upload = multer({
 router.get("/list", getMusicList);
 router.get("/likes", getLikedSongs);
 router.get("/favorites", getFavoritedSongs);
+router.get("/search", searchMusic);
+router.get("/stats", getListeningStats);
 router.post("/like", toggleLike);
 router.post("/favorite", toggleFavorite);
+router.post("/record-play", recordPlay);
 router.post("/upload", upload.single("musicFile"), uploadMusic);
 
 export default router;

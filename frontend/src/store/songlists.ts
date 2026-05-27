@@ -43,7 +43,6 @@ export const useSonglistsStore = defineStore('songlists', () => {
    * @param name 歌单名称
    */
   async function addSonglist(name: string) {
-    console.log('SonglistsStore: Adding songlist', name);
     const sanitizedName = name.trim().replace(/\s+/g, '-');
     const newSonglist: Songlist = {
       id: Date.now().toString(),

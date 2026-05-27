@@ -8,6 +8,7 @@ import "./models/songlists";
 import "./models/userLikes";
 import "./models/userFavorites";
 import "./models/playlistSongs";
+import "./models/playHistory";
 
 // 2. 引入路由
 import musicRoutes from "./routes/musicRoutes";

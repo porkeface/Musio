@@ -94,10 +94,11 @@ import Glimmer from '@/components/Glimmer.vue'; // 引入Glimmer组件
 import AudioControlsComponent from '@/components/AudioControlsComponent.vue'; // 引入音频控制组件
 
 import {ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
-import { RouterView,RouterLink } from 'vue-router';
+import { RouterView,RouterLink, useRouter } from 'vue-router';
 import { useSongsStore } from './store/songs';
 
 const SongsStore = useSongsStore();
+const router = useRouter();
 
 const rea = ref(0)
 
@@ -124,13 +125,10 @@ const toggleSearch = (e: Event) => {
 // 表单提交逻辑
 const submitSearch = () => {
   if (!query.value.trim()) {
-    alert("请输入搜索内容");
     return;
   }
-  alert("搜索关键词:" + query.value);
-
-  // 如果需要跳转，可以改成：
-  // window.location.href = `/search?q=${encodeURIComponent(query.value)}`
+  router.push({ path: '/search', query: { q: query.value.trim() } });
+  showSearch.value = false;
 };
 
 // 输入框失去焦点逻辑

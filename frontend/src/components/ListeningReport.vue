@@ -4,32 +4,36 @@
       <i class="fa-solid fa-chart-line"></i>
       听歌报告
     </h2>
-    <div class="report-grid">
+    <div v-if="loading" class="loading-state">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      <span>加载中...</span>
+    </div>
+    <div v-else class="report-grid">
       <div class="report-card total-time">
         <div class="card-content">
           <span class="label">累计听歌</span>
           <div class="value-group">
-            <span class="value">1,248</span>
-            <span class="unit">小时</span>
+            <span class="value">{{ formatNumber(stats.total_plays) }}</span>
+            <span class="unit">次</span>
           </div>
         </div>
         <div class="card-icon"><i class="fa-solid fa-headphones"></i></div>
       </div>
-      
+
       <div class="report-card top-genre">
         <div class="card-content">
-          <span class="label">最爱曲风</span>
+          <span class="label">最爱歌手</span>
           <div class="value-group">
-            <span class="value">流行摇滚</span>
+            <span class="value">{{ topArtist }}</span>
           </div>
         </div>
-        <div class="card-icon"><i class="fa-solid fa-guitar"></i></div>
+        <div class="card-icon"><i class="fa-solid fa-microphone"></i></div>
       </div>
 
       <div class="report-card activity">
         <span class="label">听歌习惯 (最近一周)</span>
         <div class="chart-container">
-          <div v-for="(val, index) in weekData" :key="index" class="bar-wrapper">
+          <div v-for="(val, index) in normalizedWeekData" :key="index" class="bar-wrapper">
             <div class="bar" :style="{ height: val + '%' }"></div>
             <span class="day">{{ days[index] }}</span>
           </div>
@@ -40,14 +44,78 @@
 </template>
 
 <script setup lang="ts">
-const weekData = [40, 65, 80, 50, 90, 70, 45];
+import { ref, computed, onMounted } from 'vue';
+import { getUserId } from '@/utils/userId';
+
+interface ListeningStats {
+  total_plays: number;
+  week_data: number[];
+  top_artists: { artist: string; play_count: number }[];
+}
+
+const stats = ref<ListeningStats>({
+  total_plays: 0,
+  week_data: [0, 0, 0, 0, 0, 0, 0],
+  top_artists: []
+});
+const loading = ref(true);
+
 const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+const topArtist = computed(() => {
+  return stats.value.top_artists.length > 0 ? stats.value.top_artists[0].artist : '暂无数据';
+});
+
+// 将周数据归一化到 0-100 的百分比
+const normalizedWeekData = computed(() => {
+  const data = stats.value.week_data;
+  const max = Math.max(...data, 1); // 避免除以 0
+  return data.map(val => Math.round((val / max) * 100));
+});
+
+const formatNumber = (num: number): string => {
+  return num.toLocaleString();
+};
+
+const fetchStats = async () => {
+  loading.value = true;
+  try {
+    const userId = getUserId();
+    const response = await fetch(`/api/music/stats?user_id=${encodeURIComponent(userId)}`);
+    if (!response.ok) throw new Error('获取统计失败');
+    const data = await response.json();
+    stats.value = data;
+  } catch (error) {
+    console.error('获取听歌统计失败:', error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchStats();
+});
 </script>
 
 <style scoped>
 .listening-report {
   width: 100%;
   margin-bottom: 24px;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.loading-state i {
+  font-size: 24px;
+  color: rgba(255, 255, 255, 0.3);
 }
 
 .section-title {

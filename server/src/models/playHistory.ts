@@ -1,0 +1,22 @@
+import musio from './musio';
+
+// 职责：负责 play_history 表的初始化
+musio.exec(`
+  CREATE TABLE IF NOT EXISTS play_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    song_id INTEGER NOT NULL,
+    played_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+// 创建索引以提高查询性能
+musio.exec(`
+  CREATE INDEX IF NOT EXISTS idx_play_history_user_id ON play_history(user_id)
+`);
+
+musio.exec(`
+  CREATE INDEX IF NOT EXISTS idx_play_history_played_at ON play_history(played_at)
+`);
+
+console.log('✅ play_history 数据表就绪！');

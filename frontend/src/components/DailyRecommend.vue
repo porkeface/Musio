@@ -64,11 +64,18 @@ const seededShuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
+const getRecommendCount = (total: number) => {
+  if (total <= 2) return total;
+  if (total <= 6) return Math.max(2, total - 2);
+  return 6;
+};
+
 const refreshRecommend = async () => {
   refreshing.value = true;
   currentSeed = Date.now();
   await songsStore.fetchSongs();
-  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
+  const count = getRecommendCount(songsStore.songs.length);
+  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, count);
   gridKey.value++;
   setTimeout(() => { refreshing.value = false; }, 600);
 };
@@ -77,7 +84,8 @@ onMounted(async () => {
   if (songsStore.songs.length === 0) {
     await songsStore.fetchSongs();
   }
-  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
+  const count = getRecommendCount(songsStore.songs.length);
+  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, count);
 });
 
 const playSong = (song: Song) => {

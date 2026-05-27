@@ -6,6 +6,7 @@ musio.exec(`
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     route_to TEXT NOT NULL,
+    objects INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);

@@ -194,19 +194,29 @@ export const recordPlay = (req: Request, res: Response) => {
   }
 
   try {
-    // 检查最近5秒内是否已记录同一首歌
-    const recent = musio
-      .prepare(
-        "SELECT id FROM play_history WHERE user_id = ? AND song_fp = ? AND played_at >= datetime('now', '-5 seconds')"
-      )
-      .get(user_id, song_fp) as { id: number } | undefined;
+    // 检查歌曲是否已存在于播放历史
+    const existing = musio
+      .prepare("SELECT song_fp, played_at FROM play_history WHERE song_fp = ?")
+      .get(song_fp) as { song_fp: string; played_at: string } | undefined;
 
-    if (!recent) {
-      // 获取歌曲标题
+    if (existing) {
+      // 检查最近5秒内是否重复
+      const recent = musio
+        .prepare("SELECT song_fp FROM play_history WHERE song_fp = ? AND played_at >= datetime('now', '-5 seconds')")
+        .get(song_fp);
+
+      if (!recent) {
+        // 更新播放次数和时间
+        musio
+          .prepare("UPDATE play_history SET objects = objects + 1, played_at = CURRENT_TIMESTAMP WHERE song_fp = ?")
+          .run(song_fp);
+      }
+    } else {
+      // 获取歌曲标题并插入新记录
       const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
       const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT INTO play_history (user_id, song_fp, title) VALUES (?, ?, ?)")
+        .prepare("INSERT INTO play_history (user_id, song_fp, title, objects) VALUES (?, ?, ?, 1)")
         .run(user_id, song_fp, title);
     }
     res.status(200).json({ message: "播放记录已保存" });

@@ -11,6 +11,7 @@ musio.exec(`
     url TEXT NOT NULL,
     size INTEGER,
     format TEXT,
+    objects INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);

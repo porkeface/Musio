@@ -6,6 +6,7 @@ musio.exec(`
     playlist_id TEXT NOT NULL,
     song_fp TEXT NOT NULL,
     title TEXT NOT NULL,
+    objects INTEGER DEFAULT 0,
     added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (playlist_id, song_fp)
   )

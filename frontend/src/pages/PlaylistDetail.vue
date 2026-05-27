@@ -43,15 +43,15 @@
         <div v-else class="song-list">
           <div
             v-for="(song, index) in songs"
-            :key="song.id"
+            :key="song.fingerprint"
             class="song-row"
-            :class="{ 'is-playing': songsStore.currentSong?.id === song.id }"
+            :class="{ 'is-playing': songsStore.currentSong?.fingerprint === song.fingerprint }"
             @click="playSong(song)"
           >
             <div class="col-idx">{{ (index + 1).toString().padStart(2, '0') }}</div>
             <div class="col-title">
               <span class="song-name">{{ song.title }}</span>
-              <span v-if="songsStore.currentSong?.id === song.id" class="playing-gif">
+              <span v-if="songsStore.currentSong?.fingerprint === song.fingerprint" class="playing-gif">
                 <i></i><i></i><i></i>
               </span>
             </div>
@@ -64,7 +64,7 @@
               >
                 <i :class="song.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
               </button>
-              <button class="action-btn" @click.stop="removeFromPlaylist(song.id)">
+              <button class="action-btn" @click.stop="removeFromPlaylist(song.fingerprint)">
                 <i class="fa-solid fa-minus"></i>
               </button>
             </div>
@@ -116,17 +116,17 @@ const goBack = () => {
 };
 
 const handleToggleLike = async (song: Song) => {
-  await songsStore.toggleLike(song.id);
+  await songsStore.toggleLike(song.fingerprint);
   // 更新本地状态
-  const s = songs.value.find(s => s.id === song.id);
+  const s = songs.value.find(s => s.fingerprint === song.fingerprint);
   if (s) s.is_liked = s.is_liked ? 0 : 1;
 };
 
-const removeFromPlaylist = async (songId: number) => {
+const removeFromPlaylist = async (songFp: string) => {
   if (confirm('确定要从歌单中移除这首歌曲吗？')) {
-    const success = await songlistsStore.removeSongFromPlaylist(playlistId.value, songId);
+    const success = await songlistsStore.removeSongFromPlaylist(playlistId.value, songFp);
     if (success) {
-      songs.value = songs.value.filter(s => s.id !== songId);
+      songs.value = songs.value.filter(s => s.fingerprint !== songFp);
     }
   }
 };

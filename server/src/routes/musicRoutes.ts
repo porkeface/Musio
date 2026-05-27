@@ -75,7 +75,7 @@ router.post("/upload", upload.single("musicFile"), uploadMusic);
 
 // Admin 路由
 router.get("/admin/songs", adminGetSongs);
-router.put("/admin/songs/:id", adminUpdateSong);
-router.delete("/admin/songs/:id", adminDeleteSong);
+router.put("/admin/songs/:fp", adminUpdateSong);
+router.delete("/admin/songs/:fp", adminDeleteSong);
 
 export default router;

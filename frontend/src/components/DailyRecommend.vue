@@ -13,7 +13,7 @@
     <div v-else class="recommend-grid">
       <div
         v-for="(song, idx) in recommendSongs"
-        :key="song.id"
+        :key="song.fingerprint"
         class="recommend-card"
         @click="playSong(song)"
       >

@@ -42,15 +42,15 @@
         <div v-else class="song-list">
           <div 
             v-for="(song, index) in songs" 
-            :key="song.id" 
+            :key="song.fingerprint"
             class="song-row"
-            :class="{ 'is-playing': songsStore.currentSong?.id === song.id }"
+            :class="{ 'is-playing': songsStore.currentSong?.fingerprint === song.fingerprint }"
             @click="playSong(song)"
           >
             <div class="col-idx">{{ (index + 1).toString().padStart(2, '0') }}</div>
             <div class="col-title">
               <span class="song-name">{{ song.title }}</span>
-              <span v-if="songsStore.currentSong?.id === song.id" class="playing-gif">
+              <span v-if="songsStore.currentSong?.fingerprint === song.fingerprint" class="playing-gif">
                 <i></i><i></i><i></i>
               </span>
             </div>
@@ -92,8 +92,8 @@ const playAll = () => {
 };
 
 const handleToggleLike = async (song: Song) => {
-  await songsStore.toggleLike(song.id);
-  songs.value = songs.value.filter(s => s.id !== song.id);
+  await songsStore.toggleLike(song.fingerprint);
+  songs.value = songs.value.filter(s => s.fingerprint !== song.fingerprint);
 };
 </script>
 

@@ -126,14 +126,14 @@ export const useSonglistsStore = defineStore('songlists', () => {
   /**
    * 添加歌曲到歌单
    * @param playlistId 歌单 ID
-   * @param songId 歌曲 ID
+   * @param songFp 歌曲 fingerprint
    */
-  async function addSongToPlaylist(playlistId: string, songId: number) {
+  async function addSongToPlaylist(playlistId: string, songFp: string) {
     try {
       const response = await fetch('/api/songlists/add-song', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playlist_id: playlistId, song_id: songId })
+        body: JSON.stringify({ playlist_id: playlistId, song_fp: songFp })
       });
       if (!response.ok) throw new Error('添加到歌单失败');
       return true;
@@ -146,18 +146,18 @@ export const useSonglistsStore = defineStore('songlists', () => {
   /**
    * 从歌单移除歌曲
    * @param playlistId 歌单 ID
-   * @param songId 歌曲 ID
+   * @param songFp 歌曲 fingerprint
    */
-  async function removeSongFromPlaylist(playlistId: string, songId: number) {
+  async function removeSongFromPlaylist(playlistId: string, songFp: string) {
     try {
       const response = await fetch('/api/songlists/remove-song', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playlist_id: playlistId, song_id: songId })
+        body: JSON.stringify({ playlist_id: playlistId, song_fp: songFp })
       });
       if (!response.ok) throw new Error('从歌单移除失败');
       // 从当前歌单歌曲列表中移除
-      currentPlaylistSongs.value = currentPlaylistSongs.value.filter(s => s.id !== songId);
+      currentPlaylistSongs.value = currentPlaylistSongs.value.filter(s => s.fingerprint !== songFp);
       return true;
     } catch (error) {
       console.error('removeSongFromPlaylist error:', error);

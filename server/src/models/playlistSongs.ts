@@ -5,9 +5,9 @@ musio.exec(`
   CREATE TABLE IF NOT EXISTS playlist_songs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     playlist_id TEXT NOT NULL,
-    song_id INTEGER NOT NULL,
+    song_fp TEXT NOT NULL,
     added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(playlist_id, song_id)
+    UNIQUE(playlist_id, song_fp)
   )
 `);
 

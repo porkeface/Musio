@@ -18,7 +18,7 @@
           <div class="title">{{ songsStore.currentSong.title }}</div>
           <div class="artist">{{ songsStore.currentSong.artist }}</div>
         </div>
-        <button class="like-btn" @click.stop="songsStore.toggleLike(songsStore.currentSong.id)">
+        <button class="like-btn" @click.stop="songsStore.toggleLike(songsStore.currentSong.fingerprint)">
           <i :class="songsStore.currentSong.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
         </button>
       </div>
@@ -82,6 +82,7 @@ import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import PlayerDetail from './PlayerDetail.vue';
 import type { Song } from '@/types/song';
+import { hashString } from '@/utils/hashString';
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const progressBar = ref<HTMLElement | null>(null);
@@ -123,7 +124,7 @@ const formatTime = (seconds: number) => {
 
 const getCoverStyle = (song: Song) => {
   const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4'], ['#fccb90', '#d57eeb'], ['#e0c3fc', '#8ec5fc']];
-  const colorIdx = Math.floor(Math.abs(song.id || 0)) % colors.length;
+  const colorIdx = hashString(song.fingerprint) % colors.length;
   return { background: `linear-gradient(135deg, ${colors[colorIdx][0]}, ${colors[colorIdx][1]})` };
 };
 

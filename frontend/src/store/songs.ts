@@ -45,7 +45,7 @@ export const useSongsStore = defineStore('songs', () => {
       await fetch('/api/music/record-play', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, song_id: song.id })
+        body: JSON.stringify({ user_id: userId, song_fp: song.fingerprint })
       })
     } catch (error) {
       // 静默失败，不影响播放体验
@@ -81,7 +81,7 @@ export const useSongsStore = defineStore('songs', () => {
       return;
     }
 
-    const currentIndex = songs.value.findIndex(s => s.id === currentSong.value?.id);
+    const currentIndex = songs.value.findIndex(s => s.fingerprint === currentSong.value?.fingerprint);
     const nextIndex = (currentIndex + 1) % songs.value.length;
     setCurrentSong(songs.value[nextIndex]);
   }
@@ -96,7 +96,7 @@ export const useSongsStore = defineStore('songs', () => {
       return;
     }
 
-    const currentIndex = songs.value.findIndex(s => s.id === currentSong.value?.id);
+    const currentIndex = songs.value.findIndex(s => s.fingerprint === currentSong.value?.fingerprint);
     const prevIndex = (currentIndex - 1 + songs.value.length) % songs.value.length;
     setCurrentSong(songs.value[prevIndex]);
   }
@@ -125,26 +125,26 @@ export const useSongsStore = defineStore('songs', () => {
     }
   }
 
-  async function toggleLike(songId: number) {
+  async function toggleLike(songFp: string) {
     const userId = getCurrentUserId()
     try {
       const response = await fetch('/api/music/like', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, song_id: songId })
+        body: JSON.stringify({ user_id: userId, song_fp: songFp })
       })
       if (!response.ok) throw new Error('操作失败')
 
       const result = await response.json()
       const isLiked = result.is_liked === 1
 
-      const song = songs.value.find(s => s.id === songId)
+      const song = songs.value.find(s => s.fingerprint === songFp)
       if (song) song.is_liked = isLiked ? 1 : 0
 
       if (isLiked) {
         await fetchLikedSongs()
       } else {
-        likedSongs.value = likedSongs.value.filter(s => s.id !== songId)
+        likedSongs.value = likedSongs.value.filter(s => s.fingerprint !== songFp)
       }
 
       return isLiked

@@ -8,14 +8,14 @@
     <div class="song-list">
       <div 
         v-for="(song, index) in songs" 
-        :key="song.id" 
+        :key="song.fingerprint"
         class="song-row"
-        :class="{ 'is-playing': songsStore.currentSong?.id === song.id }"
+        :class="{ 'is-playing': songsStore.currentSong?.fingerprint === song.fingerprint }"
         @click="handleItemClick($event, song)"
       >
         <!-- 序号 / 播放动画 -->
         <div class="song-idx">
-          <span v-if="songsStore.currentSong?.id !== song.id">{{ (index + 1).toString().padStart(2, '0') }}</span>
+          <span v-if="songsStore.currentSong?.fingerprint !== song.fingerprint">{{ (index + 1).toString().padStart(2, '0') }}</span>
           <div v-else class="playing-bars">
             <i></i><i></i><i></i>
           </div>
@@ -116,7 +116,7 @@ const handleItemClick = (event: MouseEvent, song: Song) => {
 };
 
 const handleToggleLike = async (song: Song) => {
-  await songsStore.toggleLike(song.id);
+  await songsStore.toggleLike(song.fingerprint);
 };
 
 const showPlaylistPicker = (song: Song) => {
@@ -126,7 +126,7 @@ const showPlaylistPicker = (song: Song) => {
 
 const addToPlaylist = async (playlistId: string) => {
   if (selectedSong.value) {
-    const success = await songlistsStore.addSongToPlaylist(playlistId, selectedSong.value.id);
+    const success = await songlistsStore.addSongToPlaylist(playlistId, selectedSong.value.fingerprint);
     if (success) showPlaylistModal.value = false;
   }
 };

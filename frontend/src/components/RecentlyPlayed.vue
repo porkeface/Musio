@@ -8,7 +8,7 @@
     <div v-else class="recent-list">
       <div
         v-for="song in recentSongs"
-        :key="song.id"
+        :key="song.fingerprint"
         class="recent-item"
         @click="playSong(song)"
       >

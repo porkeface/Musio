@@ -32,7 +32,7 @@
       <div class="carousel-track" :style="{ transform: `translateX(-${offset}px)` }">
         <div 
           v-for="song in songs" 
-          :key="song.id" 
+          :key="song.fingerprint"
           class="song-card" 
           @click="playSong(song)"
         >
@@ -59,6 +59,7 @@
 import { ref, onMounted, computed, watchEffect } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
+import { hashString } from '@/utils/hashString';
 
 const songsStore = useSongsStore();
 const currentIndex = ref(0);
@@ -89,7 +90,7 @@ const getCoverStyle = (song: Song) => {
     ['#fccb90', '#d57eeb'],
     ['#e0c3fc', '#8ec5fc']
   ];
-  const colorIdx = (song.id || 0) % colors.length;
+  const colorIdx = hashString(song.fingerprint) % colors.length;
   return {
     background: `linear-gradient(135deg, ${colors[colorIdx][0]}, ${colors[colorIdx][1]})`
   };

@@ -11,7 +11,7 @@ export const getSonglists = (req: Request, res: Response) => {
         s.id,
         s.name,
         s.route_to as "to",
-        COUNT(ps.song_id) as song_count
+        COUNT(ps.song_fp) as song_count
       FROM songlists s
       LEFT JOIN playlist_songs ps ON s.id = ps.playlist_id
       GROUP BY s.id, s.name, s.route_to
@@ -89,10 +89,10 @@ export const getSonglistSongs = (req: Request, res: Response) => {
     const musics = musio
       .prepare(`
         SELECT m.*,
-          EXISTS(SELECT 1 FROM user_likes l WHERE l.user_id = ? AND l.song_id = m.id) as is_liked,
-          EXISTS(SELECT 1 FROM user_favorites f WHERE f.user_id = ? AND f.song_id = m.id) as is_favorited
+          EXISTS(SELECT 1 FROM user_likes l WHERE l.user_id = ? AND l.song_fp = m.fingerprint) as is_liked,
+          EXISTS(SELECT 1 FROM user_favorites f WHERE f.user_id = ? AND f.song_fp = m.fingerprint) as is_favorited
         FROM allmusics m
-        INNER JOIN playlist_songs ps ON m.id = ps.song_id
+        INNER JOIN playlist_songs ps ON m.fingerprint = ps.song_fp
         WHERE ps.playlist_id = ?
         ORDER BY ps.added_at DESC
       `)
@@ -109,17 +109,17 @@ export const getSonglistSongs = (req: Request, res: Response) => {
  * 添加歌曲到歌单
  */
 export const addSongToPlaylist = (req: Request, res: Response) => {
-  const { playlist_id, song_id } = req.body as { playlist_id: string; song_id: number };
+  const { playlist_id, song_fp } = req.body as { playlist_id: string; song_fp: string };
 
-  if (!playlist_id || !song_id) {
+  if (!playlist_id || !song_fp) {
     res.status(400).json({ error: "缺少必要参数" });
     return;
   }
 
   try {
     musio
-      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_id) VALUES (?, ?)')
-      .run(playlist_id, song_id);
+      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_fp) VALUES (?, ?)')
+      .run(playlist_id, song_fp);
     res.status(200).json({ message: '已添加到歌单' });
   } catch (error) {
     console.error('添加到歌单失败:', error);
@@ -131,17 +131,17 @@ export const addSongToPlaylist = (req: Request, res: Response) => {
  * 从歌单移除歌曲
  */
 export const removeSongFromPlaylist = (req: Request, res: Response) => {
-  const { playlist_id, song_id } = req.body as { playlist_id: string; song_id: number };
+  const { playlist_id, song_fp } = req.body as { playlist_id: string; song_fp: string };
 
-  if (!playlist_id || !song_id) {
+  if (!playlist_id || !song_fp) {
     res.status(400).json({ error: "缺少必要参数" });
     return;
   }
 
   try {
     musio
-      .prepare('DELETE FROM playlist_songs WHERE playlist_id = ? AND song_id = ?')
-      .run(playlist_id, song_id);
+      .prepare('DELETE FROM playlist_songs WHERE playlist_id = ? AND song_fp = ?')
+      .run(playlist_id, song_fp);
     res.status(200).json({ message: '已从歌单移除' });
   } catch (error) {
     console.error('从歌单移除失败:', error);

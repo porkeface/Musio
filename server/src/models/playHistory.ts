@@ -5,7 +5,7 @@ musio.exec(`
   CREATE TABLE IF NOT EXISTS play_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL,
-    song_id INTEGER NOT NULL,
+    song_fp TEXT NOT NULL,
     played_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);

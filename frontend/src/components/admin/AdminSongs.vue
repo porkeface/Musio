@@ -27,7 +27,7 @@
       <table class="song-table">
         <thead>
           <tr>
-            <th class="col-id">ID</th>
+            <th class="col-id">指纹</th>
             <th class="col-title">歌曲名</th>
             <th class="col-artist">歌手</th>
             <th class="col-album">专辑</th>
@@ -37,22 +37,22 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="song in songs" :key="song.id">
-            <td class="col-id">{{ song.id }}</td>
+          <tr v-for="song in songs" :key="song.fingerprint">
+            <td class="col-id">{{ song.fingerprint.slice(0, 8) }}</td>
             <td class="col-title">
-              <template v-if="editingId === song.id">
+              <template v-if="editingId === song.fingerprint">
                 <input v-model="editForm.title" class="edit-input" />
               </template>
               <template v-else>{{ song.title }}</template>
             </td>
             <td class="col-artist">
-              <template v-if="editingId === song.id">
+              <template v-if="editingId === song.fingerprint">
                 <input v-model="editForm.artist" class="edit-input" />
               </template>
               <template v-else>{{ song.artist }}</template>
             </td>
             <td class="col-album">
-              <template v-if="editingId === song.id">
+              <template v-if="editingId === song.fingerprint">
                 <input v-model="editForm.album" class="edit-input" />
               </template>
               <template v-else>{{ song.album || '-' }}</template>
@@ -60,8 +60,8 @@
             <td class="col-format">{{ song.format || '-' }}</td>
             <td class="col-size">{{ formatSize(song.size) }}</td>
             <td class="col-actions">
-              <template v-if="editingId === song.id">
-                <button class="action-btn save" @click="saveEdit(song.id)" title="保存">
+              <template v-if="editingId === song.fingerprint">
+                <button class="action-btn save" @click="saveEdit(song.fingerprint)" title="保存">
                   <i class="fa-solid fa-check"></i>
                 </button>
                 <button class="action-btn cancel" @click="cancelEdit" title="取消">
@@ -114,7 +114,7 @@
 import { ref, computed, onMounted } from 'vue';
 
 interface AdminSong {
-  id: number;
+  fingerprint: string;
   title: string;
   artist: string;
   album: string | null;
@@ -136,7 +136,7 @@ const page = ref(1);
 const limit = 20;
 const loading = ref(false);
 const searchQuery = ref('');
-const editingId = ref<number | null>(null);
+const editingId = ref<string | null>(null);
 const editForm = ref<EditForm>({ title: '', artist: '', album: '' });
 const deleteTarget = ref<AdminSong | null>(null);
 
@@ -189,7 +189,7 @@ const goToPage = (p: number) => {
 };
 
 const startEdit = (song: AdminSong) => {
-  editingId.value = song.id;
+  editingId.value = song.fingerprint;
   editForm.value = {
     title: song.title,
     artist: song.artist,
@@ -201,16 +201,16 @@ const cancelEdit = () => {
   editingId.value = null;
 };
 
-const saveEdit = async (id: number) => {
+const saveEdit = async (fp: string) => {
   try {
-    const res = await fetch(`/api/music/admin/songs/${id}`, {
+    const res = await fetch(`/api/music/admin/songs/${fp}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(editForm.value),
     });
     if (!res.ok) throw new Error('更新失败');
     const updated = await res.json();
-    const idx = songs.value.findIndex((s) => s.id === id);
+    const idx = songs.value.findIndex((s) => s.fingerprint === fp);
     if (idx !== -1) {
       songs.value[idx] = { ...songs.value[idx], ...updated };
     }
@@ -227,7 +227,7 @@ const confirmDelete = (song: AdminSong) => {
 const executeDelete = async () => {
   if (!deleteTarget.value) return;
   try {
-    const res = await fetch(`/api/music/admin/songs/${deleteTarget.value.id}`, {
+    const res = await fetch(`/api/music/admin/songs/${deleteTarget.value.fingerprint}`, {
       method: 'DELETE',
     });
     if (!res.ok) throw new Error('删除失败');

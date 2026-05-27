@@ -1,6 +1,6 @@
 // 核心歌曲模型接口 (对应数据库 allmusics 表结构)
 export interface Song {
-  id: number;
+  fingerprint: string;
   title: string;
   artist: string;
   album: string | null;
@@ -8,7 +8,6 @@ export interface Song {
   url: string;
   size: number | null;
   format: string | null;
-  fingerprint: string;
   created_at: string;
   is_liked?: number;      // 用户是否喜欢
   is_favorited?: number;  // 用户是否收藏

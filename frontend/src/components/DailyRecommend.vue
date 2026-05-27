@@ -9,7 +9,8 @@
         <i class="fa-solid fa-arrows-rotate"></i>
       </button>
     </div>
-    <div v-if="recommendSongs.length === 0" class="empty-hint">还没有歌曲，先去上传一些吧</div>
+    <div v-if="!ready" class="empty-hint"><i class="fa-solid fa-spinner fa-spin"></i></div>
+    <div v-else-if="recommendSongs.length === 0" class="empty-hint">还没有歌曲，先去上传一些吧</div>
     <div v-else class="recommend-grid" :key="gridKey">
       <div
         v-for="(song, idx) in recommendSongs"
@@ -39,6 +40,7 @@ const songsStore = useSongsStore();
 const recommendSongs = ref<Song[]>([]);
 const refreshing = ref(false);
 const gridKey = ref(0);
+const ready = ref(false);
 
 const shuffleArray = <T,>(arr: T[]): T[] => {
   const a = [...arr];
@@ -70,6 +72,7 @@ onMounted(async () => {
   }
   const count = getRecommendCount(songsStore.songs.length);
   recommendSongs.value = shuffleArray(songsStore.songs).slice(0, count);
+  ready.value = true;
 });
 
 const playSong = (song: Song) => {

@@ -3,10 +3,10 @@ import musio from './musio';
 // 职责：负责 songlists 表的初始化及初始数据
 musio.exec(`
   CREATE TABLE IF NOT EXISTS songlists (
+    objects INTEGER DEFAULT 0,
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     route_to TEXT NOT NULL,
-    objects INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);

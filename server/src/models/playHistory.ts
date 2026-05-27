@@ -3,10 +3,10 @@ import musio from './musio';
 // 职责：负责 play_history 表的初始化
 musio.exec(`
   CREATE TABLE IF NOT EXISTS play_history (
+    objects INTEGER DEFAULT 0,
     song_fp TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
     title TEXT NOT NULL,
-    objects INTEGER DEFAULT 0,
     played_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);

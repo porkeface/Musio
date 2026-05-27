@@ -1,27 +1,32 @@
 <template>
   <div class="admin-shell">
-    <header class="admin-header">
-      <RouterLink to="/" class="back-link" title="返回主页">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span>返回</span>
-      </RouterLink>
-      <h1 class="admin-title">
-        <i class="fa-solid fa-shield-halved"></i>
-        管理后台
-      </h1>
-    </header>
+    <aside class="admin-sidebar">
+      <div class="sidebar-header">
+        <RouterLink to="/" class="back-link" title="返回主页">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>返回主页</span>
+        </RouterLink>
+      </div>
 
-    <nav class="admin-tabs">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        :class="['tab-btn', { active: activeTab === tab.id }]"
-        @click="activeTab = tab.id"
-      >
-        <i :class="tab.icon"></i>
-        <span>{{ tab.label }}</span>
-      </button>
-    </nav>
+      <nav class="sidebar-nav">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          :class="['nav-btn', { active: activeTab === tab.id }]"
+          @click="activeTab = tab.id"
+        >
+          <i :class="tab.icon"></i>
+          <span>{{ tab.label }}</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="footer-text">
+          <i class="fa-solid fa-shield-halved"></i>
+          管理后台
+        </span>
+      </div>
+    </aside>
 
     <main class="admin-main">
       <KeepAlive>
@@ -63,31 +68,36 @@ const currentComponent = computed(() => {
 
 <style scoped>
 .admin-shell {
+  display: flex;
   min-height: 100vh;
   background: #0d0d14;
   color: rgba(255, 255, 255, 0.85);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.admin-header {
+/* Sidebar */
+.admin-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.02);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 32px;
-  height: 56px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(12px);
+  flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .back-link {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.45);
   text-decoration: none;
   font-size: 13px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 8px;
   transition: all 0.2s;
 }
@@ -97,69 +107,69 @@ const currentComponent = computed(() => {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.admin-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 12px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.admin-title i {
-  color: #a0c4ff;
-  font-size: 15px;
-}
-
-.admin-tabs {
-  display: flex;
+  flex-direction: column;
   gap: 2px;
-  padding: 0 32px;
-  background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.tab-btn {
+.nav-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 14px 20px;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
   background: none;
   border: none;
+  border-radius: 10px;
   color: rgba(255, 255, 255, 0.45);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  position: relative;
   transition: all 0.2s;
+  text-align: left;
 }
 
-.tab-btn:hover {
+.nav-btn:hover {
   color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.04);
 }
 
-.tab-btn.active {
+.nav-btn.active {
   color: #a0c4ff;
+  background: rgba(160, 196, 255, 0.08);
 }
 
-.tab-btn.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 16px;
-  right: 16px;
-  height: 2px;
-  background: #a0c4ff;
-  border-radius: 2px 2px 0 0;
-}
-
-.tab-btn i {
+.nav-btn i {
+  width: 18px;
+  text-align: center;
   font-size: 14px;
 }
 
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.footer-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.footer-text i {
+  color: rgba(160, 196, 255, 0.3);
+}
+
+/* Main content */
 .admin-main {
-  padding: 24px 32px;
-  max-width: 1200px;
+  flex: 1;
+  padding: 28px 36px;
+  min-width: 0;
+  overflow-y: auto;
 }
 </style>

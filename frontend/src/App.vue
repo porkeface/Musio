@@ -95,10 +95,12 @@ import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { RouterView, RouterLink, useRouter, useRoute } from 'vue-router';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useTheme } from '@/composables/useTheme';
+import { useSongsStore } from '@/store/songs';
 
 const router = useRouter();
 const route = useRoute();
 const { setTheme } = useTheme();
+const songsStore = useSongsStore();
 
 const isAdminRoute = computed(() => route.path.startsWith('/admin'));
 
@@ -170,14 +172,18 @@ const handleScroll = () => {
 
 useKeyboardShortcuts();
 
+const openQueueHandler = () => { songsStore.queuePanelVisible = true; };
+
 onMounted(() => {
   document.addEventListener('click', handleGlobalClick);
   window.addEventListener('scroll', handleScroll);
+  window.addEventListener('musio:open-queue', openQueueHandler);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', handleGlobalClick);
   window.removeEventListener('scroll', handleScroll);
+  window.removeEventListener('musio:open-queue', openQueueHandler);
 });
 
 

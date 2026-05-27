@@ -134,7 +134,7 @@ const shareSong = () => {
 
 const openQueue = () => {
   emit('close');
-  nextTick(() => songsStore.toggleQueuePanel());
+  window.dispatchEvent(new CustomEvent('musio:open-queue'));
 };
 
 const downloadSong = () => {

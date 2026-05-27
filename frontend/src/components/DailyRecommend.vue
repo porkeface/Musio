@@ -10,23 +10,25 @@
       </button>
     </div>
     <div v-if="recommendSongs.length === 0" class="empty-hint">还没有歌曲，先去上传一些吧</div>
-    <div v-else class="recommend-grid">
-      <div
-        v-for="(song, idx) in recommendSongs"
-        :key="song.fingerprint"
-        class="recommend-card"
-        @click="playSong(song)"
-      >
-        <div class="recommend-cover">
-          <i class="fa-solid fa-music"></i>
-          <span class="recommend-index">{{ idx + 1 }}</span>
-        </div>
-        <div class="recommend-info">
-          <span class="recommend-title">{{ song.title }}</span>
-          <span class="recommend-artist">{{ song.artist }}</span>
+    <Transition name="fade-grid" mode="out-in" v-else>
+      <div class="recommend-grid" :key="gridKey">
+        <div
+          v-for="(song, idx) in recommendSongs"
+          :key="song.fingerprint"
+          class="recommend-card"
+          @click="playSong(song)"
+        >
+          <div class="recommend-cover">
+            <i class="fa-solid fa-music"></i>
+            <span class="recommend-index">{{ idx + 1 }}</span>
+          </div>
+          <div class="recommend-info">
+            <span class="recommend-title">{{ song.title }}</span>
+            <span class="recommend-artist">{{ song.artist }}</span>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </section>
 </template>
 
@@ -38,6 +40,7 @@ import type { Song } from '@/types/song';
 const songsStore = useSongsStore();
 const recommendSongs = ref<Song[]>([]);
 const refreshing = ref(false);
+const gridKey = ref(0);
 
 // 伪随机数种子，每次刷新时变化
 let currentSeed = Date.now();
@@ -66,6 +69,7 @@ const refreshRecommend = async () => {
   currentSeed = Date.now();
   await songsStore.fetchSongs();
   recommendSongs.value = seededShuffle(songsStore.songs).slice(0, 6);
+  gridKey.value++;
   setTimeout(() => { refreshing.value = false; }, 600);
 };
 
@@ -245,5 +249,15 @@ const playSong = (song: Song) => {
   .recommend-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.fade-grid-enter-active,
+.fade-grid-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-grid-enter-from,
+.fade-grid-leave-to {
+  opacity: 0;
 }
 </style>

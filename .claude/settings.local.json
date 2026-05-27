@@ -4,7 +4,22 @@
       "Bash(npx vue-tsc *)",
       "Bash(npx vite *)",
       "WebFetch(domain:stream.zeno.fm)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(git checkout *)",
+      "Bash(powershell -Command \"Remove-Item -Force 'server/database/musio.db-shm', 'server/database/musio.db-wal' -ErrorAction SilentlyContinue\")",
+      "Bash(ls -la server/database/)",
+      "Bash(git reset *)",
+      "Bash(git push *)",
+      "Bash(git remote *)",
+      "WebFetch(domain:lrclib.net)",
+      "Bash(curl -s \"https://lrclib.net/api/get?artist_name=周杰伦&track_name=晴天\")",
+      "Bash(curl -s \"https://lrclib.net/api/search?q=hey+jude+beatles\")",
+      "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); print\\(json.dumps\\(data[0], indent=2, ensure_ascii=False\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(node -e ' *)",
+      "Bash(curl -s \"https://lrclib.net/api/get?track_name=晴天&artist_name=周杰伦\")",
+      "Bash(curl *)",
+      "Bash(node *)"
     ]
   }
 }

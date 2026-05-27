@@ -117,9 +117,12 @@ export const addSongToPlaylist = (req: Request, res: Response) => {
   }
 
   try {
+    // 获取歌曲标题
+    const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
+    const title = song?.title || '未知歌曲';
     musio
-      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_fp) VALUES (?, ?)')
-      .run(playlist_id, song_fp);
+      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_fp, title) VALUES (?, ?, ?)')
+      .run(playlist_id, song_fp, title);
     res.status(200).json({ message: '已添加到歌单' });
   } catch (error) {
     console.error('添加到歌单失败:', error);

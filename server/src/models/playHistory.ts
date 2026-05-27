@@ -6,6 +6,7 @@ musio.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL,
     song_fp TEXT NOT NULL,
+    title TEXT NOT NULL,
     played_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);

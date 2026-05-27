@@ -30,7 +30,7 @@ export const getTables = (_req: Request, res: Response) => {
  * 获取指定表的数据（分页）
  */
 export const getTableData = (req: Request, res: Response) => {
-  const tableName = req.params.name;
+  const tableName = req.params.name as string;
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
   const limit = Math.min(500, Math.max(1, parseInt(req.query.limit as string) || 50));
   const offset = (page - 1) * limit;

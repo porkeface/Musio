@@ -79,16 +79,18 @@ export const toggleLike = (req: Request, res: Response) => {
   try {
     // 先尝试删除，如果存在则为取消喜欢
     const deleteResult = musio
-      .prepare("DELETE FROM user_likes WHERE user_id = ? AND song_fp = ?")
-      .run(user_id, song_fp);
+      .prepare("DELETE FROM user_likes WHERE song_fp = ?")
+      .run(song_fp);
 
     if (deleteResult.changes > 0) {
       res.status(200).json({ is_liked: 0, message: "已取消喜欢" });
     } else {
-      // 不存在则插入（原子操作）
+      // 查找歌曲标题
+      const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
+      const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT OR IGNORE INTO user_likes (user_id, song_fp) VALUES (?, ?)")
-        .run(user_id, song_fp);
+        .prepare("INSERT OR IGNORE INTO user_likes (song_fp, user_id, title) VALUES (?, ?, ?)")
+        .run(song_fp, user_id, title);
       res.status(200).json({ is_liked: 1, message: "已添加到喜欢" });
     }
   } catch (error) {
@@ -116,9 +118,12 @@ export const toggleFavorite = (req: Request, res: Response) => {
     if (deleteResult.changes > 0) {
       res.status(200).json({ is_favorited: 0, message: "已取消收藏" });
     } else {
+      // 获取歌曲标题
+      const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
+      const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT OR IGNORE INTO user_favorites (user_id, song_fp) VALUES (?, ?)")
-        .run(user_id, song_fp);
+        .prepare("INSERT OR IGNORE INTO user_favorites (user_id, song_fp, title) VALUES (?, ?, ?)")
+        .run(user_id, song_fp, title);
       res.status(200).json({ is_favorited: 1, message: "已添加到收藏" });
     }
   } catch (error) {
@@ -197,9 +202,12 @@ export const recordPlay = (req: Request, res: Response) => {
       .get(user_id, song_fp) as { id: number } | undefined;
 
     if (!recent) {
+      // 获取歌曲标题
+      const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
+      const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT INTO play_history (user_id, song_fp) VALUES (?, ?)")
-        .run(user_id, song_fp);
+        .prepare("INSERT INTO play_history (user_id, song_fp, title) VALUES (?, ?, ?)")
+        .run(user_id, song_fp, title);
     }
     res.status(200).json({ message: "播放记录已保存" });
   } catch (error) {

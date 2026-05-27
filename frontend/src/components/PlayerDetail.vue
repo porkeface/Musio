@@ -309,6 +309,7 @@ const hasRealCover = computed(() => !!coverUrl.value);
   padding: 0 60px;
   gap: 40px;
   min-height: 0;
+  overflow: hidden;
 }
 
 .cover-section { display: flex; flex-direction: column; align-items: center; }
@@ -328,6 +329,7 @@ const hasRealCover = computed(() => !!coverUrl.value);
 
 .lyrics-section {
   height: 90%;
+  max-height: 100%;
   overflow-y: auto;
   position: relative;
   padding: 0 20px;

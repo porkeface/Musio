@@ -10,25 +10,23 @@
       </button>
     </div>
     <div v-if="recommendSongs.length === 0" class="empty-hint">还没有歌曲，先去上传一些吧</div>
-    <Transition name="fade-grid" mode="out-in" v-else>
-      <div class="recommend-grid" :key="gridKey">
-        <div
-          v-for="(song, idx) in recommendSongs"
-          :key="song.fingerprint"
-          class="recommend-card"
-          @click="playSong(song)"
-        >
-          <div class="recommend-cover">
-            <i class="fa-solid fa-music"></i>
-            <span class="recommend-index">{{ idx + 1 }}</span>
-          </div>
-          <div class="recommend-info">
-            <span class="recommend-title">{{ song.title }}</span>
-            <span class="recommend-artist">{{ song.artist }}</span>
-          </div>
+    <div v-else class="recommend-grid" :key="gridKey">
+      <div
+        v-for="(song, idx) in recommendSongs"
+        :key="song.fingerprint"
+        class="recommend-card"
+        @click="playSong(song)"
+      >
+        <div class="recommend-cover">
+          <i class="fa-solid fa-music"></i>
+          <span class="recommend-index">{{ idx + 1 }}</span>
+        </div>
+        <div class="recommend-info">
+          <span class="recommend-title">{{ song.title }}</span>
+          <span class="recommend-artist">{{ song.artist }}</span>
         </div>
       </div>
-    </Transition>
+    </div>
   </section>
 </template>
 
@@ -42,23 +40,10 @@ const recommendSongs = ref<Song[]>([]);
 const refreshing = ref(false);
 const gridKey = ref(0);
 
-// 伪随机数种子，每次刷新时变化
-let currentSeed = Date.now();
-
-const dateSeed = (): number => {
-  let x = currentSeed;
-  x = ((x >> 16) ^ x) * 0x45d9f3b;
-  x = ((x >> 16) ^ x) * 0x45d9f3b;
-  x = (x >> 16) ^ x;
-  return (x & 0x7fffffff) / 0x7fffffff;
-};
-
-const seededShuffle = <T,>(arr: T[]): T[] => {
+const shuffleArray = <T,>(arr: T[]): T[] => {
   const a = [...arr];
-  let seed = dateSeed();
   for (let i = a.length - 1; i > 0; i--) {
-    seed = ((seed * 9301 + 49297) % 233280) / 233280;
-    const j = Math.floor(seed * (i + 1));
+    const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -72,10 +57,9 @@ const getRecommendCount = (total: number) => {
 
 const refreshRecommend = async () => {
   refreshing.value = true;
-  currentSeed = Date.now();
   await songsStore.fetchSongs();
   const count = getRecommendCount(songsStore.songs.length);
-  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, count);
+  recommendSongs.value = shuffleArray(songsStore.songs).slice(0, count);
   gridKey.value++;
   setTimeout(() => { refreshing.value = false; }, 600);
 };
@@ -85,7 +69,7 @@ onMounted(async () => {
     await songsStore.fetchSongs();
   }
   const count = getRecommendCount(songsStore.songs.length);
-  recommendSongs.value = seededShuffle(songsStore.songs).slice(0, count);
+  recommendSongs.value = shuffleArray(songsStore.songs).slice(0, count);
 });
 
 const playSong = (song: Song) => {
@@ -257,15 +241,5 @@ const playSong = (song: Song) => {
   .recommend-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.fade-grid-enter-active,
-.fade-grid-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-grid-enter-from,
-.fade-grid-leave-to {
-  opacity: 0;
 }
 </style>

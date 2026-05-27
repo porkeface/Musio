@@ -38,7 +38,6 @@ const fileFilter = (
     "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg",
     "audio/flac", "audio/aac", "audio/webm", "audio/m4a",
     "audio/x-wav", "audio/x-flac", "audio/wma", "audio/x-aiff",
-    "application/octet-stream",
   ];
 
   if (allowedExtensions.includes(ext)) {

@@ -14,6 +14,7 @@ import { onMounted, onBeforeUnmount } from 'vue';
 let canvas, ctx;
 let width, height;
 let petals = [];
+let rafId: number | null = null;
 const petalCount = 50;
 
 // 创建花瓣对象
@@ -62,7 +63,7 @@ function draw() {
     }
   });
 
-  requestAnimationFrame(draw);
+  rafId = requestAnimationFrame(draw);
 }
 
 // 调整画布大小
@@ -83,6 +84,10 @@ onMounted(() => {
 
 // 卸载时清理
 onBeforeUnmount(() => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
   window.removeEventListener("resize", resizeCanvas);
 });
 </script>

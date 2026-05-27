@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue';
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { searchLyrics, parseLRC, getCurrentLyricIndex } from '@/utils/lyrics';
 import type { LyricLine } from '@/utils/lyrics';
 import type { Song } from '@/types/song';
@@ -147,6 +147,13 @@ const handleUserScroll = () => {
 };
 
 const seekToLyric = (time: number) => emit('seek', time);
+
+onBeforeUnmount(() => {
+  if (scrollTimer) {
+    clearTimeout(scrollTimer);
+    scrollTimer = null;
+  }
+});
 
 const dynamicBg = computed(() => {
   const colors = [['#4a148c', '#1a237e'], ['#004d40', '#006064'], ['#1a1a1a', '#333333']];

@@ -95,7 +95,28 @@ const pageBackground = computed(() => {
   };
 });
 
-const switchScene = (scene: any) => {
+interface Scene {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  url: string;
+  description: string;
+}
+
+interface StreamInfo {
+  name: string;
+  url: string;
+}
+
+interface PodcastInfo {
+  title: string;
+  author: string;
+  audioUrl?: string;
+  url?: string;
+}
+
+const switchScene = (scene: Scene) => {
   currentScene.value = scene;
   if (songsStore.isPlaying) toggleScenePlay();
 };
@@ -105,7 +126,7 @@ const toggleScenePlay = () => {
     songsStore.togglePlay();
   } else {
     const sceneSong: Song = {
-      id: Math.random(),
+      id: Date.now(),
       title: currentScene.value.name,
       artist: '氛围空间',
       url: currentScene.value.url,
@@ -118,9 +139,9 @@ const toggleScenePlay = () => {
   }
 };
 
-const playLofi = (stream: any) => {
+const playLofi = (stream: StreamInfo) => {
   const lofiSong: Song = {
-    id: 9999 + Math.random(),
+    id: Date.now(),
     title: stream.name,
     artist: 'Lofi Radio',
     url: stream.url,
@@ -132,11 +153,10 @@ const playLofi = (stream: any) => {
   songsStore.setCurrentSong(lofiSong);
 };
 
-const playPodcast = (podcast: any) => {
-  // 如果有音频URL，直接播放
+const playPodcast = (podcast: PodcastInfo) => {
   if (podcast.audioUrl || podcast.url) {
     const podcastSong: Song = {
-      id: 8888 + Math.random(),
+      id: Date.now(),
       title: podcast.title,
       artist: podcast.author,
       url: podcast.audioUrl || podcast.url,

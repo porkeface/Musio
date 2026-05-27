@@ -28,8 +28,14 @@ export const getSonglists = (req: Request, res: Response) => {
  * 创建新歌单
  */
 export const createSonglist = (req: Request, res: Response) => {
+  const { id, name, to } = req.body as { id: string; name: string; to: string };
+
+  if (!id || !name || !to) {
+    res.status(400).json({ error: "缺少必要参数" });
+    return;
+  }
+
   try {
-    const { id, name, to } = req.body as { id: string; name: string; to: string };
     const insertStmt = musio.prepare('INSERT INTO songlists (id, name, route_to) VALUES (?, ?, ?)');
     insertStmt.run(id, name, to);
     res.status(200).json({ message: '歌单创建成功', data: { id, name, to } });
@@ -54,7 +60,11 @@ export const deleteSonglist = (req: Request, res: Response) => {
     // 删除歌单歌曲关联
     musio.prepare('DELETE FROM playlist_songs WHERE playlist_id = ?').run(id);
     // 删除歌单
-    musio.prepare('DELETE FROM songlists WHERE id = ?').run(id);
+    const result = musio.prepare('DELETE FROM songlists WHERE id = ?').run(id);
+    if (result.changes === 0) {
+      res.status(404).json({ error: '歌单不存在' });
+      return;
+    }
     res.status(200).json({ message: '歌单删除成功' });
   } catch (error) {
     console.error('删除歌单失败:', error);
@@ -151,7 +161,11 @@ export const updateSonglist = (req: Request, res: Response) => {
   }
 
   try {
-    musio.prepare('UPDATE songlists SET name = ? WHERE id = ?').run(name, id);
+    const result = musio.prepare('UPDATE songlists SET name = ? WHERE id = ?').run(name, id);
+    if (result.changes === 0) {
+      res.status(404).json({ error: '歌单不存在' });
+      return;
+    }
     res.status(200).json({ message: '歌单名称已更新' });
   } catch (error) {
     console.error('更新歌单失败:', error);

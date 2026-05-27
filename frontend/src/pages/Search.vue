@@ -91,6 +91,7 @@ const songsStore = useSongsStore();
 const songs = ref<Song[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
+let abortController: AbortController | null = null;
 
 const searchQuery = computed(() => (route.query.q as string) || '');
 
@@ -100,20 +101,26 @@ const search = async () => {
     return;
   }
 
+  // 取消上一次请求
+  if (abortController) abortController.abort();
+  abortController = new AbortController();
+
   loading.value = true;
   error.value = null;
 
   try {
     const userId = songsStore.getCurrentUserId();
     const response = await fetch(
-      `/api/music/search?q=${encodeURIComponent(searchQuery.value)}&user_id=${encodeURIComponent(userId)}`
+      `/api/music/search?q=${encodeURIComponent(searchQuery.value)}&user_id=${encodeURIComponent(userId)}`,
+      { signal: abortController.signal }
     );
 
     if (!response.ok) throw new Error('搜索失败');
 
     const data = await response.json();
     songs.value = data;
-  } catch (e) {
+  } catch (e: unknown) {
+    if (e instanceof DOMException && e.name === 'AbortError') return;
     error.value = '搜索失败，请重试';
     songs.value = [];
   } finally {

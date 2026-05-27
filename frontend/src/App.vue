@@ -1,7 +1,4 @@
 <template>
-  <!-- 画布元素，用于绘制樱花瓣 -->
-  <!-- <Sakura /> -->
-  <!-- 微光效果组件 -->
   <Glimmer />
 
   <header class="header">
@@ -89,18 +86,13 @@
 
 <script lang="ts" setup>
 // 确保路径正确，且文件名大小写匹配
-import Sakura from '@/components/Sakura.vue'; // 引入Sakura组件
-import Glimmer from '@/components/Glimmer.vue'; // 引入Glimmer组件
-import AudioControlsComponent from '@/components/AudioControlsComponent.vue'; // 引入音频控制组件
+import Glimmer from '@/components/Glimmer.vue';
+import AudioControlsComponent from '@/components/AudioControlsComponent.vue';
 
-import {ref, nextTick, reactive,watch, onMounted, onUnmounted } from 'vue';
-import { RouterView,RouterLink, useRouter } from 'vue-router';
-import { useSongsStore } from './store/songs';
+import { ref, nextTick, onMounted, onUnmounted } from 'vue';
+import { RouterView, RouterLink, useRouter } from 'vue-router';
 
-const SongsStore = useSongsStore();
 const router = useRouter();
-
-const rea = ref(0)
 
 const showSearch = ref(false)
 const showDrop = ref(false)
@@ -186,19 +178,6 @@ const handleMouseLeave = (e: MouseEvent) => {
   }
 };
 
-// 鼠标进入 dropdown 时
-const handleDropdownEnter = () => {
-  showDrop.value = true; // 保持下拉菜单可见
-};
-
-// 鼠标离开 dropdown 时
-const handleDropdownLeave = (e: MouseEvent) => {
-  const relatedTarget = e.relatedTarget as HTMLElement | null;
-  if (relatedTarget && !headerContains(relatedTarget)) {
-    showDrop.value = false; // 仅当完全离开交互区域时隐藏
-  }
-};
-
 // 检查元素是否在 header 内部（包括 dropdown）
 const headerContains = (element: HTMLElement) => {
   const header = document.querySelector('#dropdown')?.parentElement;
@@ -208,23 +187,6 @@ const headerContains = (element: HTMLElement) => {
 const toggleMenu = () => {
   showDrop.value = !showDrop.value;
 };
-
-
-// const downloadSong=()=>{ 
-//       // 可选：动态触发下载（如果需要额外逻辑，如检查登录）
-//       const link = document.createElement('a');
-//       link.href = '/src/song/红色高跟鞋纯享版.mp3'; 
-//       link.download = '红色高跟鞋纯享版.mp3'; // 下载后的文件名
-//       link.click();
-//     };
-
-// 监听 Pinia 的 currentSongUrl 变化
-// watch(() => SongsStore.currentSongUrl, (newUrl) => {
-//   SongsStore.currentSongUrl = newUrl;
-// });
-
-
-
 </script>
 
 <style>

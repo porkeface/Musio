@@ -78,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, onMounted } from 'vue';
+import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import PlayerDetail from './PlayerDetail.vue';
 import type { Song } from '@/types/song';
@@ -91,6 +91,7 @@ const currentTime = ref(0);
 const duration = ref(0);
 const volume = ref(0.7);
 const showDetail = ref(false);
+let playTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 // 计算属性
 const progressPercent = computed(() => {
@@ -168,8 +169,10 @@ const onSeek = (time: number) => {
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
     audioPlayer.value.load();
-    setTimeout(() => {
+    if (playTimeoutId) clearTimeout(playTimeoutId);
+    playTimeoutId = setTimeout(() => {
       audioPlayer.value?.play().catch(() => {});
+      playTimeoutId = null;
     }, 100);
   }
 });
@@ -192,6 +195,13 @@ watch(volume, (newVol) => {
 onMounted(() => {
   if (audioPlayer.value) {
     audioPlayer.value.volume = volume.value;
+  }
+});
+
+onBeforeUnmount(() => {
+  if (playTimeoutId) {
+    clearTimeout(playTimeoutId);
+    playTimeoutId = null;
   }
 });
 </script>

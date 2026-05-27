@@ -27,9 +27,6 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use("/api/music", musicRoutes);
 app.use("/api/songlists", songlistRoutes);
 
-// 向后兼容旧的 /upload 路径 (Admin.vue 使用)
-app.use("/", musicRoutes);
-
 // 全局错误处理中间件 - 必须放在所有路由之后
 app.use(
   (
@@ -39,6 +36,12 @@ app.use(
     next: express.NextFunction,
   ) => {
     console.error("❌ 错误捕获:", err);
+
+    // 如果响应头已发送，交给 Express 默认处理
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
 
     // 处理 multer 文件大小限制错误
     if (err.code === "LIMIT_FILE_SIZE") {

@@ -4,12 +4,15 @@ import path from "path";
 import fs from "fs";
 import crypto from "crypto";
 
-// 工具函数：计算 MD5
-const calculateMD5 = (filePath: string): string => {
-  const fileBuffer = fs.readFileSync(filePath);
-  const hashSum = crypto.createHash("md5");
-  hashSum.update(fileBuffer);
-  return hashSum.digest("hex");
+// 工具函数：流式计算 MD5（避免 readFileSync 阻塞事件循环和大文件内存占用）
+const calculateMD5 = (filePath: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("md5");
+    const stream = fs.createReadStream(filePath);
+    stream.on("data", (data) => hash.update(data));
+    stream.on("end", () => resolve(hash.digest("hex")));
+    stream.on("error", reject);
+  });
 };
 
 // 工具函数：安全删除文件
@@ -63,32 +66,28 @@ export const getMusicList = (req: Request, res: Response) => {
 };
 
 /**
- * 切换喜欢状态
+ * 切换喜欢状态（原子操作，避免竞态条件）
  */
 export const toggleLike = (req: Request, res: Response) => {
   const { user_id, song_id } = req.body as { user_id: string; song_id: number };
 
-  if (!user_id || !song_id) {
+  if (user_id == null || song_id == null) {
     res.status(400).json({ error: "缺少必要参数" });
     return;
   }
 
   try {
-    // 检查是否已喜欢
-    const existing = musio
-      .prepare("SELECT id FROM user_likes WHERE user_id = ? AND song_id = ?")
-      .get(user_id, song_id);
+    // 先尝试删除，如果存在则为取消喜欢
+    const deleteResult = musio
+      .prepare("DELETE FROM user_likes WHERE user_id = ? AND song_id = ?")
+      .run(user_id, song_id);
 
-    if (existing) {
-      // 已喜欢，删除喜欢记录
-      musio
-        .prepare("DELETE FROM user_likes WHERE user_id = ? AND song_id = ?")
-        .run(user_id, song_id);
+    if (deleteResult.changes > 0) {
       res.status(200).json({ is_liked: 0, message: "已取消喜欢" });
     } else {
-      // 未喜欢，添加喜欢记录
+      // 不存在则插入（原子操作）
       musio
-        .prepare("INSERT INTO user_likes (user_id, song_id) VALUES (?, ?)")
+        .prepare("INSERT OR IGNORE INTO user_likes (user_id, song_id) VALUES (?, ?)")
         .run(user_id, song_id);
       res.status(200).json({ is_liked: 1, message: "已添加到喜欢" });
     }
@@ -99,32 +98,26 @@ export const toggleLike = (req: Request, res: Response) => {
 };
 
 /**
- * 切换收藏状态
+ * 切换收藏状态（原子操作，避免竞态条件）
  */
 export const toggleFavorite = (req: Request, res: Response) => {
   const { user_id, song_id } = req.body as { user_id: string; song_id: number };
 
-  if (!user_id || !song_id) {
+  if (user_id == null || song_id == null) {
     res.status(400).json({ error: "缺少必要参数" });
     return;
   }
 
   try {
-    // 检查是否已收藏
-    const existing = musio
-      .prepare("SELECT id FROM user_favorites WHERE user_id = ? AND song_id = ?")
-      .get(user_id, song_id);
+    const deleteResult = musio
+      .prepare("DELETE FROM user_favorites WHERE user_id = ? AND song_id = ?")
+      .run(user_id, song_id);
 
-    if (existing) {
-      // 已收藏，删除收藏记录
-      musio
-        .prepare("DELETE FROM user_favorites WHERE user_id = ? AND song_id = ?")
-        .run(user_id, song_id);
+    if (deleteResult.changes > 0) {
       res.status(200).json({ is_favorited: 0, message: "已取消收藏" });
     } else {
-      // 未收藏，添加收藏记录
       musio
-        .prepare("INSERT INTO user_favorites (user_id, song_id) VALUES (?, ?)")
+        .prepare("INSERT OR IGNORE INTO user_favorites (user_id, song_id) VALUES (?, ?)")
         .run(user_id, song_id);
       res.status(200).json({ is_favorited: 1, message: "已添加到收藏" });
     }
@@ -185,20 +178,29 @@ export const getFavoritedSongs = (req: Request, res: Response) => {
 };
 
 /**
- * 记录播放历史
+ * 记录播放历史（5秒内同一首歌不重复记录）
  */
 export const recordPlay = (req: Request, res: Response) => {
   const { user_id, song_id } = req.body as { user_id: string; song_id: number };
 
-  if (!user_id || !song_id) {
+  if (user_id == null || song_id == null) {
     res.status(400).json({ error: "缺少必要参数" });
     return;
   }
 
   try {
-    musio
-      .prepare('INSERT INTO play_history (user_id, song_id) VALUES (?, ?)')
-      .run(user_id, song_id);
+    // 检查最近5秒内是否已记录同一首歌
+    const recent = musio
+      .prepare(
+        "SELECT id FROM play_history WHERE user_id = ? AND song_id = ? AND played_at >= datetime('now', '-5 seconds')"
+      )
+      .get(user_id, song_id) as { id: number } | undefined;
+
+    if (!recent) {
+      musio
+        .prepare("INSERT INTO play_history (user_id, song_id) VALUES (?, ?)")
+        .run(user_id, song_id);
+    }
     res.status(200).json({ message: "播放记录已保存" });
   } catch (error) {
     console.error("记录播放历史失败:", error);
@@ -265,6 +267,13 @@ export const getListeningStats = (req: Request, res: Response) => {
 };
 
 /**
+ * 转义 LIKE 通配符
+ */
+const escapeLike = (str: string): string => {
+  return str.replace(/[%_]/g, (ch) => `\\${ch}`);
+};
+
+/**
  * 搜索歌曲
  */
 export const searchMusic = (req: Request, res: Response) => {
@@ -277,14 +286,14 @@ export const searchMusic = (req: Request, res: Response) => {
   }
 
   try {
-    const searchTerm = `%${query.trim()}%`;
+    const searchTerm = `%${escapeLike(query.trim())}%`;
     const musics = musio
       .prepare(`
         SELECT m.*,
           EXISTS(SELECT 1 FROM user_likes l WHERE l.user_id = ? AND l.song_id = m.id) as is_liked,
           EXISTS(SELECT 1 FROM user_favorites f WHERE f.user_id = ? AND f.song_id = m.id) as is_favorited
         FROM allmusics m
-        WHERE m.title LIKE ? OR m.artist LIKE ? OR m.album LIKE ?
+        WHERE m.title LIKE ? ESCAPE '\\' OR m.artist LIKE ? ESCAPE '\\' OR m.album LIKE ? ESCAPE '\\'
         ORDER BY m.created_at DESC
         LIMIT 50
       `)
@@ -300,7 +309,7 @@ export const searchMusic = (req: Request, res: Response) => {
 /**
  * 歌曲上传处理
  */
-export const uploadMusic = (req: Request, res: Response) => {
+export const uploadMusic = async (req: Request, res: Response) => {
   const file = req.file;
 
   try {
@@ -330,7 +339,7 @@ export const uploadMusic = (req: Request, res: Response) => {
     }
 
     // 计算文件指纹（MD5），用于检测重复上传
-    const fingerprint = calculateMD5(file.path);
+    const fingerprint = await calculateMD5(file.path);
     const existingSong = musio
       .prepare("SELECT id, title FROM allmusics WHERE fingerprint = ?")
       .get(fingerprint) as { id: number; title: string } | undefined;

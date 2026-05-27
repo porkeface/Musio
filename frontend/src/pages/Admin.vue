@@ -89,7 +89,7 @@
 </template>
 
 <script setup lang="ts" name="Admin">
-import { ref, computed, onMounted, nextTick } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { parseBlob } from "music-metadata";
 import type { AdminFileItem, UploadStatus } from "@/types/song";
 
@@ -128,6 +128,12 @@ onMounted(() => {
             fileInputRef.value.addEventListener("change", handleFileSelect);
         }
     });
+});
+
+onBeforeUnmount(() => {
+    if (fileInputRef.value) {
+        fileInputRef.value.removeEventListener("change", handleFileSelect);
+    }
 });
 
 // 计算正在上传的文件数
@@ -185,7 +191,6 @@ const validateFile = (file: File): { valid: boolean; error?: string } => {
         "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg",
         "audio/flac", "audio/aac", "audio/webm", "audio/m4a",
         "audio/x-wav", "audio/x-flac", "audio/wma", "audio/x-aiff",
-        "application/octet-stream",
     ];
 
     // 主要基于扩展名验证
@@ -311,7 +316,14 @@ const uploadAll = async () => {
 
                 // 处理响应
                 xhr.addEventListener("load", () => {
-                    if (xhr.status >= 200 && xhr.status < 300) {
+                    // 409 冲突需要特殊处理，不算网络错误
+                    if (xhr.status === 409) {
+                        resolve(
+                            new Response(xhr.responseText, {
+                                status: xhr.status,
+                            }),
+                        );
+                    } else if (xhr.status >= 200 && xhr.status < 300) {
                         resolve(
                             new Response(xhr.responseText, {
                                 status: xhr.status,

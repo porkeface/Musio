@@ -11,8 +11,12 @@ export interface RecentSong {
 }
 
 export function getRecentlyPlayed(): RecentSong[] {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  return raw ? JSON.parse(raw) : []
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
 }
 
 export function addRecentlyPlayed(song: { id: number; title: string; artist: string; url: string; format?: string }): void {

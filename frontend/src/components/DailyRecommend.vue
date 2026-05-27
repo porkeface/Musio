@@ -5,11 +5,11 @@
         <i class="fa-solid fa-wand-magic-sparkles"></i>
         每日推荐
       </h2>
-      <button class="refresh-btn" :class="{ spinning: refreshing }" @click="refreshRecommend">
+      <button class="refresh-btn" @click="refreshRecommend">
         <i class="fa-solid fa-arrows-rotate"></i>
       </button>
     </div>
-    <div v-if="!ready" class="empty-hint"><i class="fa-solid fa-spinner fa-spin"></i></div>
+    <div v-if="songsStore.songs.length === 0 && songsStore.loading" class="empty-hint"><i class="fa-solid fa-spinner fa-spin"></i></div>
     <div v-else-if="recommendSongs.length === 0" class="empty-hint">还没有歌曲，先去上传一些吧</div>
     <div v-else class="recommend-grid" :key="gridKey">
       <div
@@ -32,15 +32,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
 
 const songsStore = useSongsStore();
-const recommendSongs = ref<Song[]>([]);
-const refreshing = ref(false);
-const gridKey = ref(0);
-const ready = ref(false);
+const shuffleKey = ref(0);
 
 const shuffleArray = <T,>(arr: T[]): T[] => {
   const a = [...arr];
@@ -57,22 +54,23 @@ const getRecommendCount = (total: number) => {
   return 6;
 };
 
-const refreshRecommend = async () => {
-  refreshing.value = true;
-  await songsStore.fetchSongs();
-  const count = getRecommendCount(songsStore.songs.length);
-  recommendSongs.value = shuffleArray(songsStore.songs).slice(0, count);
-  gridKey.value++;
-  setTimeout(() => { refreshing.value = false; }, 600);
+const recommendSongs = computed(() => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+  shuffleKey.value; // 依赖变化时重新计算
+  const songs = songsStore.songs;
+  if (songs.length === 0) return [];
+  const count = getRecommendCount(songs.length);
+  return shuffleArray(songs).slice(0, count);
+});
+
+const refreshRecommend = () => {
+  shuffleKey.value++;
 };
 
-onMounted(async () => {
+onMounted(() => {
   if (songsStore.songs.length === 0) {
-    await songsStore.fetchSongs();
+    songsStore.fetchSongs();
   }
-  const count = getRecommendCount(songsStore.songs.length);
-  recommendSongs.value = shuffleArray(songsStore.songs).slice(0, count);
-  ready.value = true;
 });
 
 const playSong = (song: Song) => {
@@ -125,19 +123,6 @@ const playSong = (song: Song) => {
   color: white;
   background-color: rgba(255, 255, 255, 0.2);
   transform: rotate(180deg);
-}
-
-.refresh-btn.spinning {
-  pointer-events: none;
-}
-
-.refresh-btn.spinning i {
-  animation: spin 0.6s linear;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }
 
 .empty-hint {

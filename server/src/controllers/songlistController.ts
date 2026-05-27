@@ -36,8 +36,10 @@ export const createSonglist = (req: Request, res: Response) => {
   }
 
   try {
-    const insertStmt = musio.prepare('INSERT INTO songlists (id, name, route_to) VALUES (?, ?, ?)');
-    insertStmt.run(id, name, to);
+    // 获取下一个 objects 值
+    const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM songlists").get() as { next: number };
+    const insertStmt = musio.prepare('INSERT INTO songlists (id, name, route_to, objects) VALUES (?, ?, ?, ?)');
+    insertStmt.run(id, name, to, maxRow.next);
     res.status(200).json({ message: '歌单创建成功', data: { id, name, to } });
   } catch (error) {
     console.error('创建歌单失败:', error);
@@ -117,12 +119,14 @@ export const addSongToPlaylist = (req: Request, res: Response) => {
   }
 
   try {
+    // 获取下一个 objects 值
+    const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM playlist_songs WHERE playlist_id = ?").get(playlist_id) as { next: number };
     // 获取歌曲标题
     const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
     const title = song?.title || '未知歌曲';
     musio
-      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_fp, title) VALUES (?, ?, ?)')
-      .run(playlist_id, song_fp, title);
+      .prepare('INSERT OR IGNORE INTO playlist_songs (playlist_id, song_fp, title, objects) VALUES (?, ?, ?, ?)')
+      .run(playlist_id, song_fp, title, maxRow.next);
     res.status(200).json({ message: '已添加到歌单' });
   } catch (error) {
     console.error('添加到歌单失败:', error);

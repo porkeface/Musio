@@ -85,12 +85,14 @@ export const toggleLike = (req: Request, res: Response) => {
     if (deleteResult.changes > 0) {
       res.status(200).json({ is_liked: 0, message: "已取消喜欢" });
     } else {
+      // 获取下一个 objects 值
+      const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM user_likes").get() as { next: number };
       // 查找歌曲标题
       const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
       const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT OR IGNORE INTO user_likes (song_fp, user_id, title) VALUES (?, ?, ?)")
-        .run(song_fp, user_id, title);
+        .prepare("INSERT OR IGNORE INTO user_likes (song_fp, user_id, title, objects) VALUES (?, ?, ?, ?)")
+        .run(song_fp, user_id, title, maxRow.next);
       res.status(200).json({ is_liked: 1, message: "已添加到喜欢" });
     }
   } catch (error) {
@@ -118,12 +120,14 @@ export const toggleFavorite = (req: Request, res: Response) => {
     if (deleteResult.changes > 0) {
       res.status(200).json({ is_favorited: 0, message: "已取消收藏" });
     } else {
+      // 获取下一个 objects 值
+      const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM user_favorites").get() as { next: number };
       // 获取歌曲标题
       const song = musio.prepare("SELECT title FROM allmusics WHERE fingerprint = ?").get(song_fp) as { title: string } | undefined;
       const title = song?.title || '未知歌曲';
       musio
-        .prepare("INSERT OR IGNORE INTO user_favorites (user_id, song_fp, title) VALUES (?, ?, ?)")
-        .run(user_id, song_fp, title);
+        .prepare("INSERT OR IGNORE INTO user_favorites (user_id, song_fp, title, objects) VALUES (?, ?, ?, ?)")
+        .run(user_id, song_fp, title, maxRow.next);
       res.status(200).json({ is_favorited: 1, message: "已添加到收藏" });
     }
   } catch (error) {
@@ -379,10 +383,13 @@ export const uploadMusic = async (req: Request, res: Response) => {
     const format = path.extname(file.originalname).slice(1).toLowerCase();
     const fileSize = file.size;
 
+    // 获取下一个 objects 值
+    const maxRow = musio.prepare("SELECT COALESCE(MAX(objects), 0) + 1 as next FROM allmusics").get() as { next: number };
+
     // 插入数据库记录
     const insertStmt = musio.prepare(`
-      INSERT INTO allmusics (title, artist, album, filename, url, size, format, fingerprint)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO allmusics (title, artist, album, filename, url, size, format, fingerprint, objects)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     insertStmt.run(
       title.trim(),
@@ -393,6 +400,7 @@ export const uploadMusic = async (req: Request, res: Response) => {
       fileSize,
       format,
       fingerprint,
+      maxRow.next,
     );
 
     console.log(`✅ 音乐文件上传成功: ${title}`);

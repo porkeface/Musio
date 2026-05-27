@@ -14,10 +14,10 @@ musio.exec(`
 // 插入初始测试歌单 (如果表是空的)
 const rowCount = musio.prepare('SELECT count(*) as count FROM songlists').get() as { count: number };
 if (rowCount.count === 0) {
-  const insert = musio.prepare('INSERT INTO songlists (id, name, route_to) VALUES (?, ?, ?)');
-  insert.run('default-1', '收藏', '/home/collection');
-  insert.run('default-2', '喜欢', '/home/lovesong');
-  insert.run('default-3', '合集', '/home/album');
+  const insert = musio.prepare('INSERT INTO songlists (id, name, route_to, objects) VALUES (?, ?, ?, ?)');
+  insert.run('default-1', '收藏', '/home/collection', 1);
+  insert.run('default-2', '喜欢', '/home/lovesong', 2);
+  insert.run('default-3', '合集', '/home/album', 3);
   console.log('✅ 已初始化默认歌单数据');
 }
 

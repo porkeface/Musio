@@ -161,6 +161,7 @@ export const useSongsStore = defineStore('songs', () => {
     isPlaying,
     playMode,
     currentSongUrl,
+    getCurrentUserId,
     setCurrentSong,
     togglePlay,
     togglePlayMode,

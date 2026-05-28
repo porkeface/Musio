@@ -45,9 +45,7 @@ const router = createRouter({
     },
     {
       path: '/play',
-      name: 'PlaySong',
-      component: () => import('@/pages/PlaySong.vue'),
-      meta: { hideSidebar: true },
+      component: () => import('@/pages/Dashboard.vue'),
     },
     {
       path: '/:pathMatch(.*)*',

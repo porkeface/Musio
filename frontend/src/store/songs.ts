@@ -50,6 +50,12 @@ export const useSongsStore = defineStore('songs', () => {
     isPlaying.value = true
     addRecentlyPlayed(song)
 
+    // 同步 URL：/play?song=fingerprint
+    const url = new URL(window.location.href)
+    url.pathname = '/play'
+    url.searchParams.set('song', song.fingerprint)
+    window.history.replaceState(null, '', url.toString())
+
     // 维护播放历史栈
     playHistory.push(song.fingerprint)
     if (playHistory.length > 100) playHistory.shift()

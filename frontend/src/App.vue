@@ -93,18 +93,56 @@ import KeyboardHelp from '@/components/KeyboardHelp.vue';
 import PlayQueue from '@/components/PlayQueue.vue';
 import ToastContainer from '@/components/ToastContainer.vue';
 
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { RouterView, RouterLink, useRouter, useRoute } from 'vue-router';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useTheme } from '@/composables/useTheme';
+import { useToast } from '@/composables/useToast';
 import { useSongsStore } from '@/store/songs';
+import type { Song } from '@/types/song';
 
 const router = useRouter();
 const route = useRoute();
 const { setTheme } = useTheme();
+const { error: toastError } = useToast();
 const songsStore = useSongsStore();
 
-const hideChrome = computed(() => route.path.startsWith('/admin') || route.path === '/play');
+const hideChrome = computed(() => route.path.startsWith('/admin'));
+
+// 处理 /play?song=xxx 跳转后的自动播放
+let songLoadSeq = 0;
+watch(() => route.query.song, async (fp) => {
+  if (!fp || typeof fp !== 'string') return;
+
+  const seq = ++songLoadSeq;
+
+  // 确保歌曲列表已加载
+  if (songsStore.songs.length === 0) {
+    await songsStore.fetchSongs();
+  }
+  if (seq !== songLoadSeq) return;
+
+  let song: Song | undefined = songsStore.songs.find(s => s.fingerprint === fp);
+
+  // 本地列表没有，从 API 获取
+  if (!song) {
+    try {
+      const res = await fetch(`/api/music/by-fingerprint/${encodeURIComponent(fp)}`);
+      if (res.ok) {
+        const json = await res.json();
+        song = json.data as Song;
+        songsStore.songs.unshift(song);
+      }
+    } catch { /* 静默失败 */ }
+  }
+  if (seq !== songLoadSeq) return;
+
+  if (song) {
+    await songsStore.setCurrentSong(song);
+  } else {
+    toastError('找不到这首歌曲');
+  }
+}, { immediate: true });
 
 const showSearch = ref(false)
 const showDrop = ref(false)

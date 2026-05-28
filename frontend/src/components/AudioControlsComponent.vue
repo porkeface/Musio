@@ -256,6 +256,8 @@ const onTimerClickOutside = (e: MouseEvent) => {
 };
 
 // 监听
+let isSongLoading = false; // 切歌进行中，跳过 isPlaying watcher 的 tryPlay
+
 // 尝试播放，如果被浏览器阻止则等待用户交互后自动恢复
 const tryPlay = () => {
   if (!audioPlayer.value) return;
@@ -279,17 +281,20 @@ const tryPlay = () => {
 
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
+    isSongLoading = true;
     audioPlayer.value.load();
     if (playTimeoutId) clearTimeout(playTimeoutId);
     // 等音频加载到可以播放的状态再调用 play
     const onCanPlay = () => {
       audioPlayer.value?.removeEventListener('canplay', onCanPlay);
+      isSongLoading = false;
       tryPlay();
     };
     audioPlayer.value.addEventListener('canplay', onCanPlay);
     // 兜底：如果 canplay 事件已经触发过了（缓存），直接尝试播放
     playTimeoutId = setTimeout(() => {
       audioPlayer.value?.removeEventListener('canplay', onCanPlay);
+      isSongLoading = false;
       tryPlay();
       playTimeoutId = null;
     }, 500);
@@ -297,7 +302,7 @@ watch(() => songsStore.currentSong, (newSong) => {
 });
 
 watch(() => songsStore.isPlaying, (playing) => {
-  if (!audioPlayer.value) return;
+  if (!audioPlayer.value || isSongLoading) return; // 切歌中，交给 currentSong watcher 处理
   if (playing) {
     tryPlay();
   } else {

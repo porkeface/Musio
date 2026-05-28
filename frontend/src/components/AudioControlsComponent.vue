@@ -310,8 +310,7 @@ const onTimerClickOutside = (e: MouseEvent) => {
 };
 
 // 监听
-let isSongLoading = false; // 切歌进行中，跳过 isPlaying watcher 的 tryPlay
-let audioUnlocked = false; // 音频上下文已解锁，后续 play() 不会被浏览器阻止
+let audioUnlocked = false;
 let unlockCtx: AudioContext | null = null;
 
 // 在用户首次交互时解锁音频上下文，确保后续自动切歌不被浏览器阻止
@@ -321,7 +320,6 @@ const unlockAudio = () => {
   try {
     unlockCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
     unlockCtx.resume();
-    // 播放一个静音 buffer 来解锁音频系统
     const buffer = unlockCtx.createBuffer(1, 1, 22050);
     const source = unlockCtx.createBufferSource();
     source.buffer = buffer;
@@ -334,59 +332,41 @@ document.addEventListener('click', unlockAudio, { once: true });
 document.addEventListener('touchstart', unlockAudio, { once: true });
 document.addEventListener('keydown', unlockAudio, { once: true });
 
-// 尝试播放，如果被浏览器阻止则等待用户交互后自动恢复
-const tryPlay = () => {
-  if (!audioPlayer.value) return;
-  // 如果音频已解锁，先恢复 AudioContext
-  if (unlockCtx?.state === 'suspended') {
-    unlockCtx.resume();
-  }
-  audioPlayer.value.play().catch(() => {
-    // 自动播放被阻止，等待用户第一次交互后自动播放
-    songsStore.isPlaying = false;
-    toastInfo('点击任意处开始播放');
-    const resume = () => {
-      unlockAudio(); // 确保解锁
-      document.removeEventListener('click', resume);
-      document.removeEventListener('touchstart', resume);
-      document.removeEventListener('keydown', resume);
-      if (audioPlayer.value && songsStore.currentSong) {
-        songsStore.isPlaying = true;
-        audioPlayer.value.play().catch(() => {});
-      }
-    };
-    document.addEventListener('click', resume, { once: true });
-    document.addEventListener('touchstart', resume, { once: true });
-    document.addEventListener('keydown', resume, { once: true });
-  });
-};
-
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
-    isSongLoading = true;
     audioPlayer.value.load();
     if (playTimeoutId) clearTimeout(playTimeoutId);
-    // 等音频加载到可以播放的状态再调用 play
-    const onCanPlay = () => {
-      audioPlayer.value?.removeEventListener('canplay', onCanPlay);
-      isSongLoading = false;
-      tryPlay();
-    };
-    audioPlayer.value.addEventListener('canplay', onCanPlay);
-    // 兜底：如果 canplay 事件已经触发过了（缓存），直接尝试播放
+    // 短延迟后尝试播放（与原始逻辑一致，确保自动切歌可靠）
     playTimeoutId = setTimeout(() => {
-      audioPlayer.value?.removeEventListener('canplay', onCanPlay);
-      isSongLoading = false;
-      tryPlay();
+      if (unlockCtx?.state === 'suspended') unlockCtx.resume();
+      audioPlayer.value?.play().catch(() => {});
       playTimeoutId = null;
-    }, 500);
+    }, 100);
   }
 });
 
 watch(() => songsStore.isPlaying, (playing) => {
-  if (!audioPlayer.value || isSongLoading) return; // 切歌中，交给 currentSong watcher 处理
+  if (!audioPlayer.value) return;
   if (playing) {
-    tryPlay();
+    if (unlockCtx?.state === 'suspended') unlockCtx.resume();
+    audioPlayer.value.play().catch(() => {
+      // 自动播放被阻止，等待用户交互后恢复
+      songsStore.isPlaying = false;
+      toastInfo('点击任意处开始播放');
+      const resume = () => {
+        unlockAudio();
+        document.removeEventListener('click', resume);
+        document.removeEventListener('touchstart', resume);
+        document.removeEventListener('keydown', resume);
+        if (audioPlayer.value && songsStore.currentSong) {
+          songsStore.isPlaying = true;
+          audioPlayer.value.play().catch(() => {});
+        }
+      };
+      document.addEventListener('click', resume, { once: true });
+      document.addEventListener('touchstart', resume, { once: true });
+      document.addEventListener('keydown', resume, { once: true });
+    });
   } else {
     audioPlayer.value.pause();
   }

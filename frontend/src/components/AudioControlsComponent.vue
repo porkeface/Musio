@@ -199,7 +199,7 @@ const onPlaybackEnded = () => {
   if (songsStore.playMode === 'loop') {
     if (audioPlayer.value) {
       audioPlayer.value.currentTime = 0;
-      audioPlayer.value.play();
+      audioPlayer.value.play().catch(() => {});
     }
   } else {
     songsStore.playNext();
@@ -256,21 +256,50 @@ const onTimerClickOutside = (e: MouseEvent) => {
 };
 
 // 监听
+// 尝试播放，如果被浏览器阻止则等待用户交互后自动恢复
+const tryPlay = () => {
+  if (!audioPlayer.value) return;
+  audioPlayer.value.play().catch(() => {
+    // 自动播放被阻止，等待用户第一次交互后自动播放
+    songsStore.isPlaying = false;
+    const resume = () => {
+      document.removeEventListener('click', resume);
+      document.removeEventListener('touchstart', resume);
+      document.removeEventListener('keydown', resume);
+      if (audioPlayer.value && songsStore.currentSong) {
+        songsStore.isPlaying = true;
+        audioPlayer.value.play().catch(() => {});
+      }
+    };
+    document.addEventListener('click', resume, { once: true });
+    document.addEventListener('touchstart', resume, { once: true });
+    document.addEventListener('keydown', resume, { once: true });
+  });
+};
+
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
     audioPlayer.value.load();
     if (playTimeoutId) clearTimeout(playTimeoutId);
+    // 等音频加载到可以播放的状态再调用 play
+    const onCanPlay = () => {
+      audioPlayer.value?.removeEventListener('canplay', onCanPlay);
+      tryPlay();
+    };
+    audioPlayer.value.addEventListener('canplay', onCanPlay);
+    // 兜底：如果 canplay 事件已经触发过了（缓存），直接尝试播放
     playTimeoutId = setTimeout(() => {
-      audioPlayer.value?.play().catch(() => {});
+      audioPlayer.value?.removeEventListener('canplay', onCanPlay);
+      tryPlay();
       playTimeoutId = null;
-    }, 100);
+    }, 500);
   }
 });
 
 watch(() => songsStore.isPlaying, (playing) => {
   if (!audioPlayer.value) return;
   if (playing) {
-    audioPlayer.value.play().catch(() => {});
+    tryPlay();
   } else {
     audioPlayer.value.pause();
   }

@@ -129,9 +129,6 @@ import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
 import { useCover } from '@/composables/useCover';
 import { useSleepTimer } from '@/composables/useSleepTimer';
-import { useToast } from '@/composables/useToast';
-
-const { info: toastInfo } = useToast();
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const progressBar = ref<HTMLElement | null>(null);
@@ -144,6 +141,7 @@ const VOLUME_KEY = 'musio_volume';
 const volume = ref(parseFloat(localStorage.getItem(VOLUME_KEY) || '0.7'));
 const showDetail = ref(false);
 let playTimeoutId: ReturnType<typeof setTimeout> | null = null;
+let stuckWatchdogId: ReturnType<typeof setInterval> | null = null;
 
 // 睡眠定时器
 const { formattedTime, isActive, start: startTimer, stop: stopTimer } = useSleepTimer();
@@ -209,11 +207,35 @@ const onAudioError = () => {
   songsStore.isPlaying = false;
 };
 
+let endedHandled = false;
+
 const onPlaybackEnded = () => {
+  if (endedHandled) return;
+  endedHandled = true;
+  if (stuckWatchdogId) { clearInterval(stuckWatchdogId); stuckWatchdogId = null; }
   if (songsStore.playMode === 'loop') {
     if (audioPlayer.value) {
       audioPlayer.value.currentTime = 0;
       audioPlayer.value.play().catch(() => {});
+      // 重启 watchdog
+      endedHandled = false;
+      let loopLastTime = -1;
+      let loopStuckCount = 0;
+      stuckWatchdogId = setInterval(() => {
+        const audio = audioPlayer.value;
+        if (!audio || endedHandled) return;
+        if (audio.duration > 0 && audio.currentTime >= audio.duration - 1 && !audio.ended) {
+          if (audio.paused) {
+            onPlaybackEnded();
+          } else if (audio.currentTime === loopLastTime) {
+            loopStuckCount++;
+            if (loopStuckCount >= 4) onPlaybackEnded();
+          } else {
+            loopStuckCount = 0;
+          }
+          loopLastTime = audio.currentTime;
+        }
+      }, 500);
     }
   } else {
     songsStore.playNext();
@@ -310,37 +332,34 @@ const onTimerClickOutside = (e: MouseEvent) => {
 };
 
 // 监听
-let audioUnlocked = false;
-let unlockCtx: AudioContext | null = null;
-
-// 在用户首次交互时解锁音频上下文，确保后续自动切歌不被浏览器阻止
-const unlockAudio = () => {
-  if (audioUnlocked) return;
-  audioUnlocked = true;
-  try {
-    unlockCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    unlockCtx.resume();
-    const buffer = unlockCtx.createBuffer(1, 1, 22050);
-    const source = unlockCtx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(unlockCtx.destination);
-    source.start(0);
-  } catch { /* 静默失败 */ }
-};
-
-document.addEventListener('click', unlockAudio, { once: true });
-document.addEventListener('touchstart', unlockAudio, { once: true });
-document.addEventListener('keydown', unlockAudio, { once: true });
-
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
+    endedHandled = false;
     audioPlayer.value.load();
     if (playTimeoutId) clearTimeout(playTimeoutId);
-    // 短延迟后尝试播放（与原始逻辑一致，确保自动切歌可靠）
+    // 清除上一首歌的 watchdog
+    if (stuckWatchdogId) { clearInterval(stuckWatchdogId); stuckWatchdogId = null; }
     playTimeoutId = setTimeout(() => {
-      if (unlockCtx?.state === 'suspended') unlockCtx.resume();
       audioPlayer.value?.play().catch(() => {});
       playTimeoutId = null;
+      // 启动 watchdog：每 500ms 检测音频是否卡在末尾（暂停或缓冲停滞）
+      let lastWatchdogTime = -1;
+      let stuckCount = 0;
+      stuckWatchdogId = setInterval(() => {
+        const audio = audioPlayer.value;
+        if (!audio || endedHandled) return;
+        if (audio.duration > 0 && audio.currentTime >= audio.duration - 1 && !audio.ended) {
+          if (audio.paused) {
+            onPlaybackEnded();
+          } else if (audio.currentTime === lastWatchdogTime) {
+            stuckCount++;
+            if (stuckCount >= 4) onPlaybackEnded(); // 2 秒无进展
+          } else {
+            stuckCount = 0;
+          }
+          lastWatchdogTime = audio.currentTime;
+        }
+      }, 500);
     }, 100);
   }
 });
@@ -348,25 +367,7 @@ watch(() => songsStore.currentSong, (newSong) => {
 watch(() => songsStore.isPlaying, (playing) => {
   if (!audioPlayer.value) return;
   if (playing) {
-    if (unlockCtx?.state === 'suspended') unlockCtx.resume();
-    audioPlayer.value.play().catch(() => {
-      // 自动播放被阻止，等待用户交互后恢复
-      songsStore.isPlaying = false;
-      toastInfo('点击任意处开始播放');
-      const resume = () => {
-        unlockAudio();
-        document.removeEventListener('click', resume);
-        document.removeEventListener('touchstart', resume);
-        document.removeEventListener('keydown', resume);
-        if (audioPlayer.value && songsStore.currentSong) {
-          songsStore.isPlaying = true;
-          audioPlayer.value.play().catch(() => {});
-        }
-      };
-      document.addEventListener('click', resume, { once: true });
-      document.addEventListener('touchstart', resume, { once: true });
-      document.addEventListener('keydown', resume, { once: true });
-    });
+    audioPlayer.value.play().catch(() => {});
   } else {
     audioPlayer.value.pause();
   }
@@ -423,19 +424,16 @@ onBeforeUnmount(() => {
   window.removeEventListener('musio:mute', onMuteToggle);
   window.removeEventListener('musio:close-panel', onClosePanel);
   document.removeEventListener('click', onTimerClickOutside);
-  document.removeEventListener('click', unlockAudio);
-  document.removeEventListener('touchstart', unlockAudio);
-  document.removeEventListener('keydown', unlockAudio);
-  if (unlockCtx) {
-    unlockCtx.close().catch(() => {});
-    unlockCtx = null;
-  }
 });
 
 onBeforeUnmount(() => {
   if (playTimeoutId) {
     clearTimeout(playTimeoutId);
     playTimeoutId = null;
+  }
+  if (stuckWatchdogId) {
+    clearInterval(stuckWatchdogId);
+    stuckWatchdogId = null;
   }
 });
 </script>

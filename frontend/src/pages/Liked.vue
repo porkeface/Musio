@@ -56,6 +56,9 @@
             </div>
             <div class="col-artist">{{ song.artist }}</div>
             <div class="col-action">
+              <button class="action-icon-btn" aria-label="添加到歌单" @click.stop="openPicker(song)">
+                <i class="fa-regular fa-plus"></i>
+              </button>
               <button class="favorite-btn active" aria-label="取消喜欢" @click.stop="handleToggleLike(song)">
                 <i class="fa-solid fa-heart"></i>
               </button>
@@ -65,19 +68,28 @@
       </main>
     </div>
   </BaseLayout>
+  <PlaylistPicker :show="showPicker" :song="pickerSong" @close="showPicker = false" />
 </template>
 
 <script setup lang="ts" name="Liked">
-import { computed, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
+import { useSonglistsStore } from '@/store/songlists';
 import type { Song } from '@/types/song';
 import BaseLayout from '@/components/BaseLayout.vue';
+import PlaylistPicker from '@/components/PlaylistPicker.vue';
 
 const songsStore = useSongsStore();
+const songlistsStore = useSonglistsStore();
 const songs = computed(() => songsStore.likedSongs);
+
+const showPicker = ref(false);
+const pickerSong = ref<Song | null>(null);
+const openPicker = (song: Song) => { pickerSong.value = song; showPicker.value = true; };
 
 onMounted(async () => {
   await songsStore.fetchLikedSongs();
+  songlistsStore.fetchSonglists();
 });
 
 const playSong = (song: Song) => {
@@ -234,7 +246,7 @@ const handleToggleLike = async (song: Song) => {
   flex: 1;
 }
 .col-artist { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
-.col-action { width: 60px; display: flex; justify-content: flex-end; }
+.col-action { width: 80px; display: flex; justify-content: flex-end; gap: 8px; }
 
 .playing-gif {
   display: flex; align-items: flex-end; gap: 2px; height: 12px;
@@ -247,6 +259,11 @@ const handleToggleLike = async (song: Song) => {
 .favorite-btn {
   background: none; border: none; color: #ff6b6b; font-size: 18px; cursor: pointer;
 }
+.action-icon-btn {
+  background: none; border: none; color: var(--text-muted); font-size: 16px;
+  cursor: pointer; padding: 4px; transition: all 0.2s;
+}
+.action-icon-btn:hover { color: var(--text-primary); transform: scale(1.15); }
 
 .empty-tip { padding: 100px 0; text-align: center; color: var(--text-muted); }
 

@@ -84,10 +84,12 @@
             </button>
             <button class="action-btn" aria-label="下载" @click="downloadSong"><i class="fa-solid fa-download"></i></button>
             <button class="action-btn" aria-label="播放队列" @click="openQueue"><i class="fa-solid fa-list-ul"></i></button>
-            <button class="action-btn" aria-label="评论"><i class="fa-regular fa-comment-dots"></i></button>
+            <button class="action-btn" aria-label="添加到歌单" @click="showPicker = true"><i class="fa-regular fa-plus"></i></button>
             <button class="action-btn" :class="{ active: showNfcPanel }" aria-label="碰一碰分享" @click="showNfcPanel = !showNfcPanel"><i class="fa-solid fa-bolt"></i></button>
           </div>
         </footer>
+
+        <PlaylistPicker :show="showPicker" :song="song" @close="showPicker = false" />
 
         <!-- NFC 碰一碰分享面板 -->
         <Transition name="nfc-slide-up">
@@ -117,6 +119,7 @@ import { useSongsStore } from '@/store/songs';
 import { useToast } from '@/composables/useToast';
 import { useAudioVisualizer } from '@/composables/useAudioVisualizer';
 import NFCWriter from './NFCWriter.vue';
+import PlaylistPicker from './PlaylistPicker.vue';
 
 const songsStore = useSongsStore();
 const { success } = useToast();
@@ -137,6 +140,7 @@ const loadingLyrics = ref(false);
 const isUserScrolling = ref(false);
 const karaokeMode = ref(true);
 const showNfcPanel = ref(false);
+const showPicker = ref(false);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 let lyricsAbort: AbortController | null = null;
 

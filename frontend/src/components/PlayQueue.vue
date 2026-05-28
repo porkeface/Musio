@@ -31,6 +31,9 @@
                 <div class="queue-item-artist">{{ song.artist }}</div>
               </div>
               <div class="queue-item-actions">
+                <button class="queue-action-btn" aria-label="添加到歌单" title="添加到歌单" @click.stop="openPicker(song)">
+                  <i class="fa-regular fa-plus"></i>
+                </button>
                 <button class="queue-action-btn" aria-label="移到下一首" title="移至下一首" @click.stop="songsStore.moveToNext(index)">
                   <i class="fa-solid fa-arrow-up"></i>
                 </button>
@@ -49,16 +52,22 @@
       </div>
     </Transition>
   </Teleport>
+  <PlaylistPicker :show="showPicker" :song="pickerSong" @close="showPicker = false" />
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useSongsStore } from '@/store/songs'
 import type { Song } from '@/types/song'
+import PlaylistPicker from './PlaylistPicker.vue'
 
 const songsStore = useSongsStore()
 const dragIndex = ref(-1)
 const overIndex = ref(-1)
+
+const showPicker = ref(false)
+const pickerSong = ref<Song | null>(null)
+const openPicker = (song: Song) => { pickerSong.value = song; showPicker.value = true; }
 
 const playSong = (song: Song) => {
   songsStore.setCurrentSong(song)

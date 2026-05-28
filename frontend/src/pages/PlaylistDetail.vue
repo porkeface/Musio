@@ -64,6 +64,9 @@
               >
                 <i :class="songsStore.likedSet[song.fingerprint] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
               </button>
+              <button class="action-icon-btn" aria-label="添加到歌单" @click.stop="openPicker(song)">
+                <i class="fa-regular fa-plus"></i>
+              </button>
               <button class="action-btn" @click.stop="removeFromPlaylist(song.fingerprint)">
                 <i class="fa-solid fa-minus"></i>
               </button>
@@ -73,6 +76,7 @@
       </main>
     </div>
   </BaseLayout>
+  <PlaylistPicker :show="showPicker" :song="pickerSong" @close="showPicker = false" />
 </template>
 
 <script setup lang="ts" name="PlaylistDetail">
@@ -82,6 +86,7 @@ import { useSongsStore } from '@/store/songs';
 import { useSonglistsStore } from '@/store/songlists';
 import type { Song } from '@/types/song';
 import BaseLayout from '@/components/BaseLayout.vue';
+import PlaylistPicker from '@/components/PlaylistPicker.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -90,6 +95,10 @@ const songlistsStore = useSonglistsStore();
 
 const playlistId = computed(() => route.params.id as string);
 const songs = ref<Song[]>([]);
+
+const showPicker = ref(false);
+const pickerSong = ref<Song | null>(null);
+const openPicker = (song: Song) => { pickerSong.value = song; showPicker.value = true; };
 
 // 根据 ID 查找歌单名称
 const playlistName = computed(() => {
@@ -378,6 +387,21 @@ const handleDeletePlaylist = async () => {
 
 .action-btn.active {
   color: #ff6b6b;
+}
+
+.action-icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  transition: all 0.2s;
+}
+
+.action-icon-btn:hover {
+  color: var(--text-primary);
+  transform: scale(1.15);
 }
 
 .empty-tip {

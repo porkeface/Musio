@@ -62,6 +62,9 @@
               </div>
               <div class="col-artist">{{ song.artist }}</div>
               <div class="col-action">
+                <button class="action-icon-btn" aria-label="添加到歌单" @click.stop="openPicker(song)">
+                  <i class="fa-regular fa-plus"></i>
+                </button>
                 <button
                   class="favorite-btn"
                   :class="{ 'active': songsStore.likedSet[song.fingerprint] }"
@@ -76,17 +79,25 @@
       </template>
     </div>
   </BaseLayout>
+  <PlaylistPicker :show="showPicker" :song="pickerSong" @close="showPicker = false" />
 </template>
 
 <script setup lang="ts" name="SearchPage">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useSongsStore } from '@/store/songs';
+import { useSonglistsStore } from '@/store/songlists';
 import type { Song } from '@/types/song';
 import BaseLayout from '@/components/BaseLayout.vue';
+import PlaylistPicker from '@/components/PlaylistPicker.vue';
 
 const route = useRoute();
 const songsStore = useSongsStore();
+const songlistsStore = useSonglistsStore();
+
+const showPicker = ref(false);
+const pickerSong = ref<Song | null>(null);
+const openPicker = (song: Song) => { pickerSong.value = song; showPicker.value = true; };
 
 const songs = ref<Song[]>([]);
 const loading = ref(false);
@@ -142,6 +153,7 @@ watch(searchQuery, () => {
 
 onMounted(() => {
   search();
+  songlistsStore.fetchSonglists();
 });
 </script>
 
@@ -309,9 +321,10 @@ onMounted(() => {
 }
 
 .col-action {
-  width: 60px;
+  width: 80px;
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
 }
 
 .playing-gif {
@@ -348,6 +361,21 @@ onMounted(() => {
 
 .favorite-btn.active {
   color: #ff6b6b;
+}
+
+.action-icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  transition: all 0.2s;
+}
+
+.action-icon-btn:hover {
+  color: var(--text-primary);
+  transform: scale(1.15);
 }
 
 .empty-tip {

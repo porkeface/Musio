@@ -18,8 +18,8 @@
         class="recommend-card"
         @click="playSong(song)"
       >
-        <div class="recommend-cover">
-          <i class="fa-solid fa-music"></i>
+        <div class="recommend-cover" :style="getCoverStyle(song)">
+          <i v-if="!coverMap[song.fingerprint]" class="fa-solid fa-music"></i>
           <span class="recommend-index">{{ idx + 1 }}</span>
         </div>
         <div class="recommend-info">
@@ -35,6 +35,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
+import { hashString } from '@/utils/hashString';
+import { useCoverMap } from '@/composables/useCoverMap';
 
 const songsStore = useSongsStore();
 const shuffleKey = ref(0);
@@ -62,6 +64,18 @@ const recommendSongs = computed(() => {
   const count = getRecommendCount(songs.length);
   return shuffleArray(songs).slice(0, count);
 });
+
+const { coverMap } = useCoverMap(computed(() => songsStore.songs));
+
+const getCoverStyle = (song: Song) => {
+  const url = coverMap.value[song.fingerprint];
+  if (url) {
+    return { backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  }
+  const colors = [['#ff9a9e', '#fecfef'], ['#a1c4fd', '#c2e9fb'], ['#84fab0', '#8fd3f4']];
+  const idx = hashString(song.fingerprint) % colors.length;
+  return { background: `linear-gradient(135deg, ${colors[idx][0]}, ${colors[idx][1]})` };
+};
 
 const refreshRecommend = () => {
   shuffleKey.value++;

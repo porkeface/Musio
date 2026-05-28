@@ -40,7 +40,7 @@
         >
           <div class="cover-wrapper" :style="getCoverStyle(song)">
             <div class="glass-shine"></div>
-            <i class="fa-solid fa-music"></i>
+            <i v-if="!coverMap[song.fingerprint]" class="fa-solid fa-music"></i>
             <div class="play-overlay">
               <div class="play-button-inner">
                 <i class="fa-solid fa-play"></i>
@@ -62,6 +62,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
+import { useCoverMap } from '@/composables/useCoverMap';
 
 const songsStore = useSongsStore();
 const currentIndex = ref(0);
@@ -73,6 +74,7 @@ const visibleCount = 4; // 一次展示4首
 
 // 获取歌曲列表
 const songs = computed(() => songsStore.songs);
+const { coverMap } = useCoverMap(songs);
 
 // 最大索引限制（确保右侧不留白）
 const maxIndex = computed(() => {
@@ -85,6 +87,10 @@ const offset = computed(() => {
 });
 
 const getCoverStyle = (song: Song) => {
+  const url = coverMap.value[song.fingerprint];
+  if (url) {
+    return { backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  }
   const colors = [
     ['#ff9a9e', '#fecfef'],
     ['#a1c4fd', '#c2e9fb'],

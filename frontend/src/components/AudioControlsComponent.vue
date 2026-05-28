@@ -80,11 +80,22 @@
         </div>
 
         <div class="progress-container">
-          <span class="time-label">{{ formatTime(currentTime) }}</span>
-          <div class="progress-bar-bg" ref="progressBar" @click="seek">
-            <div class="progress-bar-fill" :style="{ width: progressPercent + '%' }">
-              <div class="progress-handle"></div>
+          <span class="time-label">{{ formatTime(isDragging ? dragTime : currentTime) }}</span>
+          <div
+            class="progress-bar-bg"
+            ref="progressBar"
+            @click="seek"
+            @mousedown="onDragStart"
+            @touchstart.prevent="onDragStart"
+          >
+            <div class="progress-bar-fill" :style="{ width: (isDragging ? dragPercent : progressPercent) + '%' }">
+              <div class="progress-handle" :class="{ visible: isDragging }"></div>
             </div>
+            <Transition name="tooltip-fade">
+              <div v-if="isDragging" class="time-tooltip" :style="{ left: (isDragging ? dragPercent : progressPercent) + '%' }">
+                {{ formatTime(dragTime) }}
+              </div>
+            </Transition>
           </div>
           <span class="time-label">{{ formatTime(duration) }}</span>
         </div>
@@ -216,6 +227,46 @@ const seek = (e: MouseEvent) => {
     const percent = Math.max(0, Math.min(1, x / rect.width));
     audioPlayer.value.currentTime = percent * duration.value;
   }
+};
+
+// --- 进度条拖拽 ---
+const isDragging = ref(false);
+const dragPercent = ref(0);
+const dragTime = computed(() => (dragPercent.value / 100) * duration.value);
+
+const getPercentFromEvent = (e: MouseEvent | TouchEvent): number => {
+  if (!progressBar.value) return 0;
+  const rect = progressBar.value.getBoundingClientRect();
+  const clientX = 'touches' in e ? e.touches[0]?.clientX ?? e.changedTouches[0]?.clientX ?? 0 : e.clientX;
+  const x = clientX - rect.left;
+  return Math.max(0, Math.min(100, (x / rect.width) * 100));
+};
+
+const onDragStart = (e: MouseEvent | TouchEvent) => {
+  if (!audioPlayer.value || !progressBar.value) return;
+  isDragging.value = true;
+  dragPercent.value = getPercentFromEvent(e);
+
+  const onDragMove = (ev: MouseEvent | TouchEvent) => {
+    ev.preventDefault();
+    dragPercent.value = getPercentFromEvent(ev);
+  };
+
+  const onDragEnd = () => {
+    isDragging.value = false;
+    if (audioPlayer.value) {
+      audioPlayer.value.currentTime = (dragPercent.value / 100) * duration.value;
+    }
+    document.removeEventListener('mousemove', onDragMove);
+    document.removeEventListener('mouseup', onDragEnd);
+    document.removeEventListener('touchmove', onDragMove);
+    document.removeEventListener('touchend', onDragEnd);
+  };
+
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+  document.addEventListener('touchmove', onDragMove, { passive: false });
+  document.addEventListener('touchend', onDragEnd);
 };
 
 const onSeek = (time: number) => {
@@ -582,8 +633,34 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
 }
 
-.progress-bar-bg:hover .progress-handle {
+.progress-bar-bg:hover .progress-handle,
+.progress-handle.visible {
   opacity: 1;
+}
+
+/* 时间气泡提示 */
+.time-tooltip {
+  position: absolute;
+  top: -32px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.85);
+  color: white;
+  font-size: 11px;
+  font-family: monospace;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.tooltip-fade-enter-active,
+.tooltip-fade-leave-active {
+  transition: opacity 0.15s;
+}
+.tooltip-fade-enter-from,
+.tooltip-fade-leave-to {
+  opacity: 0;
 }
 
 /* 音量控制 */

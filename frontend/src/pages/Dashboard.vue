@@ -2,6 +2,7 @@
   <BaseLayout>
     <SongCarousel />
     <DailyRecommend />
+    <AiRecommendSection />
   </BaseLayout>
 </template>
 
@@ -9,4 +10,5 @@
 import BaseLayout from '@/components/BaseLayout.vue';
 import DailyRecommend from '@/components/DailyRecommend.vue';
 import SongCarousel from '@/components/SongCarousel.vue';
+import AiRecommendSection from '@/components/AiRecommendSection.vue';
 </script>

@@ -20,7 +20,7 @@ export const useSongsStore = defineStore('songs', () => {
   const playMode = ref<PlayMode>('sequence') // 播放模式
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const playHistory: string[] = [] // 播放历史栈（fingerprint），用于随机模式回退
+  const playHistory = ref<string[]>([]) // 播放历史栈（fingerprint），用于随机模式回退
   const playHistoryIndex = ref(-1)
   const queuePanelVisible = ref(false)
   const likedSet = ref<Record<string, boolean>>({})
@@ -57,9 +57,9 @@ export const useSongsStore = defineStore('songs', () => {
     window.history.replaceState(null, '', url.toString())
 
     // 维护播放历史栈
-    playHistory.push(song.fingerprint)
-    if (playHistory.length > 100) playHistory.shift()
-    playHistoryIndex.value = playHistory.length - 1
+    playHistory.value.push(song.fingerprint)
+    if (playHistory.value.length > 100) playHistory.value.shift()
+    playHistoryIndex.value = playHistory.value.length - 1
 
     // 记录播放历史
     try {
@@ -122,7 +122,7 @@ export const useSongsStore = defineStore('songs', () => {
 
     if (playMode.value === 'random' && playHistoryIndex.value > 0) {
       playHistoryIndex.value--;
-      const fp = playHistory[playHistoryIndex.value];
+      const fp = playHistory.value[playHistoryIndex.value];
       const song = songs.value.find(s => s.fingerprint === fp);
       if (song) {
         currentSong.value = song;
@@ -137,17 +137,27 @@ export const useSongsStore = defineStore('songs', () => {
   }
 
   async function fetchSongs() {
+    // 去重保护：正在加载或已有数据时跳过
+    if (loading.value) return
+    if (songs.value.length > 0) return
+
     const userId = getCurrentUserId()
     loading.value = true
     error.value = null
     try {
-      const response = await fetch(`/api/music/list?user_id=${encodeURIComponent(userId)}`)
+      const response = await fetch(
+        `/api/music/list?user_id=${encodeURIComponent(userId)}`
+      )
       if (!response.ok) throw new Error('获取音乐列表失败')
-      const data = await response.json()
-      songs.value = data
+      const result = await response.json()
+
+      // 兼容旧格式（直接数组）和新格式（分页对象）
+      const allSongs: Song[] = Array.isArray(result) ? result : result.data
+
+      songs.value = allSongs
       // 同步 likedSet
       const set: Record<string, boolean> = {}
-      for (const s of data) {
+      for (const s of allSongs) {
         set[s.fingerprint] = !!s.is_liked
       }
       likedSet.value = set
@@ -229,9 +239,10 @@ export const useSongsStore = defineStore('songs', () => {
       const result = await response.json()
       const isLiked = result.is_liked === 1
 
-      // 更新 songs 列表中的 is_liked
-      const song = songs.value.find(s => s.fingerprint === songFp)
-      if (song) song.is_liked = isLiked ? 1 : 0
+      // 更新 songs 列表中的 is_liked（不可变更新）
+      songs.value = songs.value.map(s =>
+        s.fingerprint === songFp ? { ...s, is_liked: isLiked ? 1 : 0 } : s
+      )
 
       // 更新全局 likedSet
       likedSet.value = { ...likedSet.value, [songFp]: isLiked }

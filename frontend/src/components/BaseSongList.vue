@@ -1,6 +1,21 @@
 <template>
   <div class="base-song-list-wrapper">
-    <div v-if="showPlaceholder && songs.length === 0" class="empty-list">
+    <!-- 骨架屏加载状态 -->
+    <div v-if="isLoading && songs.length === 0" class="skeleton-list">
+      <div v-for="n in 6" :key="n" class="skeleton-row">
+        <div class="skeleton-idx"></div>
+        <div class="skeleton-info">
+          <div class="skeleton-title"></div>
+          <div class="skeleton-artist"></div>
+        </div>
+        <div class="skeleton-controls">
+          <div class="skeleton-btn"></div>
+          <div class="skeleton-btn"></div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="showPlaceholder && songs.length === 0" class="empty-list">
       <i class="fa-solid fa-compact-disc"></i>
       <span>暂无曲目</span>
     </div>
@@ -39,6 +54,16 @@
             </button>
             <button class="icon-btn" @click.stop="showPlaylistPicker(song)">
               <i class="fa-regular fa-plus"></i>
+            </button>
+            <button
+              class="icon-btn ai-analyze-btn"
+              :class="{ 'analyzing': analyzingFingerprints.has(song.fingerprint) }"
+              :disabled="analyzingFingerprints.has(song.fingerprint)"
+              @click.stop="handleAiAnalyze(song)"
+              title="AI 分析"
+            >
+              <i v-if="analyzingFingerprints.has(song.fingerprint)" class="fa-solid fa-spinner fa-spin"></i>
+              <i v-else class="fa-solid fa-brain"></i>
             </button>
           </slot>
         </div>
@@ -79,6 +104,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import { useSonglistsStore } from '@/store/songlists';
+import { useAiRecommend } from '@/composables/useAiRecommend';
+import { useToast } from '@/composables/useToast';
 import type { Song } from '@/types/song';
 
 interface Props {
@@ -91,8 +118,11 @@ const props = withDefaults(defineProps<Props>(), {
 
 const songsStore = useSongsStore();
 const songlistsStore = useSonglistsStore();
+const { analyzeSong } = useAiRecommend();
+const { success, error: showError } = useToast();
 
 const songs = computed(() => songsStore.songs);
+const isLoading = computed(() => songsStore.loading);
 const songlists = computed(() => {
   const groups = songlistsStore.songlistGroups;
   return Array.isArray(groups[0]) ? groups.flat() : groups;
@@ -100,9 +130,27 @@ const songlists = computed(() => {
 
 const showPlaylistModal = ref(false);
 const selectedSong = ref<Song | null>(null);
+const analyzingFingerprints = ref<Set<string>>(new Set());
+
+const handleAiAnalyze = async (song: Song) => {
+  if (analyzingFingerprints.value.has(song.fingerprint)) return;
+  analyzingFingerprints.value = new Set([...analyzingFingerprints.value, song.fingerprint]);
+  try {
+    const result = await analyzeSong(song.fingerprint);
+    success(`AI 分析完成：${result.genre} / ${result.mood} / ${result.bpm} BPM`);
+  } catch {
+    showError('AI 分析失败，请稍后重试');
+  } finally {
+    const next = new Set(analyzingFingerprints.value);
+    next.delete(song.fingerprint);
+    analyzingFingerprints.value = next;
+  }
+};
 
 onMounted(() => {
-  songsStore.fetchSongs();
+  if (songsStore.songs.length === 0) {
+    songsStore.fetchSongs();
+  }
   songlistsStore.fetchSonglists();
 });
 
@@ -255,6 +303,20 @@ defineExpose({ songs, playSong, handleItemClick });
   color: #ff6b6b;
 }
 
+.ai-analyze-btn {
+  color: var(--text-muted);
+}
+
+.ai-analyze-btn:hover:not(:disabled) {
+  color: #a5d8ff;
+}
+
+.ai-analyze-btn.analyzing {
+  color: #a5d8ff;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
 /* 播放中动效 */
 .playing-bars {
   display: flex;
@@ -282,6 +344,82 @@ defineExpose({ songs, playSong, handleItemClick });
   color: var(--text-muted);
 }
 .empty-list i { font-size: 40px; }
+
+/* 骨架屏 */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+  background: var(--bg-surface);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  gap: 20px;
+}
+
+.skeleton-idx {
+  width: 40px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--border) 25%, rgba(255,255,255,0.08) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.skeleton-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-title {
+  height: 16px;
+  width: 60%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--border) 25%, rgba(255,255,255,0.08) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  animation-delay: 0.1s;
+}
+
+.skeleton-artist {
+  height: 12px;
+  width: 40%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--border) 25%, rgba(255,255,255,0.08) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  animation-delay: 0.2s;
+}
+
+.skeleton-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.skeleton-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--border) 25%, rgba(255,255,255,0.08) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  animation-delay: 0.3s;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 
 /* 弹窗优化 */
 .modal-overlay {

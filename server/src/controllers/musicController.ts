@@ -28,16 +28,36 @@ const safeDeleteFile = (filePath: string) => {
 };
 
 /**
- * 歌曲列表获取（带用户喜欢/收藏状态）
+ * 歌曲列表获取（带用户喜欢/收藏状态，支持分页）
  */
 export const getMusicList = (req: Request, res: Response) => {
   const userId = (req.query.user_id as string) || 'default';
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
 
   try {
-    // 获取所有歌曲
-    const musics = musio
-      .prepare("SELECT * FROM allmusics ORDER BY created_at DESC")
-      .all();
+    // 获取歌曲列表（默认不分页，显式传参时分页）
+    let musics: Record<string, unknown>[];
+    let total: number;
+
+    if (hasPagination) {
+      const page = Math.max(1, parseInt(req.query.page as string) || 1);
+      const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 50));
+      const offset = (page - 1) * limit;
+
+      const totalRow = musio
+        .prepare("SELECT COUNT(*) as count FROM allmusics")
+        .get() as { count: number };
+      total = totalRow.count;
+
+      musics = musio
+        .prepare("SELECT * FROM allmusics ORDER BY created_at DESC LIMIT ? OFFSET ?")
+        .all(limit, offset) as Record<string, unknown>[];
+    } else {
+      musics = musio
+        .prepare("SELECT * FROM allmusics ORDER BY created_at DESC")
+        .all() as Record<string, unknown>[];
+      total = musics.length;
+    }
 
     // 获取该用户的喜欢和收藏列表
     const likedSongs = musio
@@ -58,7 +78,13 @@ export const getMusicList = (req: Request, res: Response) => {
       is_favorited: favoritedSet.has(song.fingerprint) ? 1 : 0,
     }));
 
-    res.status(200).json(musicsWithStatus);
+    // 始终返回统一格式
+    res.status(200).json({
+      data: musicsWithStatus,
+      total,
+      page: hasPagination ? parseInt(req.query.page as string) || 1 : 1,
+      limit: hasPagination ? parseInt(req.query.limit as string) || 50 : total,
+    });
   } catch (error) {
     console.error("获取音乐列表失败:", error);
     res.status(500).json({ error: "无法获取音乐列表" });

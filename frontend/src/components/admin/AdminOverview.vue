@@ -82,8 +82,10 @@ onMounted(async () => {
     ]);
 
     if (songsRes.ok) {
-      const songs = await songsRes.json();
-      stats.value.totalSongs = songs.length;
+      const result = await songsRes.json();
+      // 兼容新分页格式和旧数组格式
+      const songs = Array.isArray(result) ? result : result.data;
+      stats.value.totalSongs = Array.isArray(result) ? result.length : result.total;
       stats.value.totalSize = songs.reduce((sum: number, s: any) => sum + (s.size || 0), 0);
     }
     if (statsRes.ok) {

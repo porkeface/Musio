@@ -85,6 +85,60 @@ export const getTableData = (req: Request, res: Response) => {
 };
 
 /**
+ * SQL 安全校验：去除注释、检测危险关键字、只允许 SELECT/PRAGMA
+ */
+const sanitizeSql = (sql: string): { ok: true; cleaned: string } | { ok: false; error: string } => {
+  // 1. 去除 SQL 注释
+  //    -- 单行注释（到行尾）
+  //    // 单行注释
+  //    /* ... */ 块注释
+  let cleaned = sql
+    .replace(/--[^\n]*/g, "")         // 去除 -- 注释
+    .replace(/\/\/[^\n]*/g, "")       // 去除 // 注释
+    .replace(/\/\*[\s\S]*?\*\//g, "") // 去除 /* */ 块注释
+    .trim();
+
+  if (!cleaned) {
+    return { ok: false, error: "SQL 语句为空" };
+  }
+
+  // 2. 禁止多语句（检测分号，但排除末尾分号）
+  const withoutTrailingSemicolon = cleaned.replace(/;\s*$/, "").trim();
+  if (withoutTrailingSemicolon.includes(";")) {
+    return { ok: false, error: "禁止执行多条 SQL 语句" };
+  }
+
+  // 3. 转大写后检查
+  const upper = cleaned.toUpperCase();
+
+  // 4. 只允许 SELECT 和 PRAGMA 开头
+  const firstWord = upper.split(/\s+/)[0];
+  if (firstWord !== "SELECT" && firstWord !== "PRAGMA") {
+    return { ok: false, error: "仅允许 SELECT 和 PRAGMA 查询" };
+  }
+
+  // 5. 禁止危险关键字（使用单词边界匹配）
+  const dangerousKeywords = [
+    "INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE",
+    "REPLACE", "ATTACH", "DETACH", "EXEC", "EXECUTE",
+    "GRANT", "REVOKE", "TRUNCATE", "VACUUM", "LOAD_EXTENSION",
+  ];
+
+  for (const keyword of dangerousKeywords) {
+    // 使用单词边界正则匹配，防止 "SELECT /* INSERT */ 1" 这种绕过
+    const regex = new RegExp(`\\b${keyword}\\b`);
+    if (regex.test(upper)) {
+      return { ok: false, error: `包含禁止的关键字: ${keyword}` };
+    }
+  }
+
+  // 6. 禁止 UNION 注入（允许 UNION ALL / UNION SELECT 用于合法查询）
+  // 这里不额外禁止 UNION，因为上面的关键字检查已经覆盖了危险操作
+
+  return { ok: true, cleaned };
+};
+
+/**
  * 执行只读 SQL 查询（仅允许 SELECT）
  */
 export const executeQuery = (req: Request, res: Response) => {
@@ -95,24 +149,14 @@ export const executeQuery = (req: Request, res: Response) => {
     return;
   }
 
-  const trimmed = sql.trim();
-
-  // 安全检查：只允许 SELECT
-  const firstWord = trimmed.split(/\s+/)[0].toUpperCase();
-  if (firstWord !== "SELECT" && firstWord !== "PRAGMA") {
-    res.status(403).json({ error: "仅允许 SELECT 和 PRAGMA 查询" });
-    return;
-  }
-
-  // 禁止危险关键字
-  const blocked = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|EXEC|EXECUTE)\b/i;
-  if (blocked.test(trimmed)) {
-    res.status(403).json({ error: "包含禁止的操作关键字" });
+  const result = sanitizeSql(sql);
+  if (!result.ok) {
+    res.status(403).json({ error: result.error });
     return;
   }
 
   try {
-    const rows = musio.prepare(trimmed).all();
+    const rows = musio.prepare(result.cleaned).all();
     const limited = rows.slice(0, 500);
 
     res.status(200).json({

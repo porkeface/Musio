@@ -71,8 +71,28 @@
     </header>
 
     <main>
-        <RouterView />
+      <RouterView />
     </main>
+
+    <!-- 移动端底部导航栏 -->
+    <nav class="mobile-tab-bar" v-if="!hideChrome">
+      <RouterLink to="/" class="tab-item" :class="{ active: route.path === '/' }">
+        <i class="fa-solid fa-house"></i>
+        <span>首页</span>
+      </RouterLink>
+      <RouterLink to="/search" class="tab-item" :class="{ active: route.path.startsWith('/search') }">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>搜索</span>
+      </RouterLink>
+      <RouterLink to="/playlists" class="tab-item" :class="{ active: route.path.startsWith('/playlists') }">
+        <i class="fa-solid fa-record-vinyl"></i>
+        <span>歌曲库</span>
+      </RouterLink>
+      <RouterLink to="/liked" class="tab-item" :class="{ active: route.path.startsWith('/liked') || route.path.startsWith('/profile') }">
+        <i class="fa-solid fa-user"></i>
+        <span>我的</span>
+      </RouterLink>
+    </nav>
 
     <AudioControlsComponent />
     <KeyboardHelp />
@@ -259,4 +279,78 @@ const toggleMenu = () => {
 
 <style scoped>
 @import '@/css/app.css';
+
+
+/* 移动端底部导航栏 */
+.mobile-tab-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* 隐藏桌面顶部导航 */
+  :deep(header.header) {
+    display: none;
+  }
+
+  /* 主内容区给底部 tab 和播放器留出空间 */
+  :deep(main) {
+    padding-bottom: 140px;
+  }
+
+  /* 底部 Tab Bar */
+  .mobile-tab-bar {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: rgba(18, 18, 18, 0.92);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 5000;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 8px;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    height: 100%;
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 10px;
+    transition: color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tab-item i {
+    font-size: 20px;
+    color: inherit;
+    transition: transform 0.2s;
+  }
+
+  .tab-item span {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  .tab-item.active {
+    color: #ff6b6b;
+  }
+
+  .tab-item.active i {
+    transform: scale(1.1);
+  }
+
+  .tab-item:active {
+    opacity: 0.7;
+  }
+}
 </style>

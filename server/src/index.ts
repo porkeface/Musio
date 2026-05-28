@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import path from "path";
 
@@ -9,11 +9,14 @@ import "./models/userLikes";
 import "./models/userFavorites";
 import "./models/playlistSongs";
 import "./models/playHistory";
+import "./models/audioFeatures";
 
 // 2. 引入路由
 import musicRoutes from "./routes/musicRoutes";
 import songlistRoutes from "./routes/songlistRoutes";
 import adminRoutes from "./routes/adminRoutes";
+import aiRoutes from "./routes/aiRoutes";
+import coverRoutes from "./routes/coverRoutes";
 
 const app = express();
 
@@ -24,13 +27,74 @@ const allowedOrigins = process.env.CORS_ORIGIN
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: '10mb' }));
 
+// --- 内存速率限制 ---
+interface RateLimitEntry {
+  count: number;
+  resetTime: number;
+}
+
+function createRateLimiter(windowMs: number, max: number) {
+  const store = new Map<string, RateLimitEntry>();
+
+  // 定期清理过期条目，防止内存泄漏
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of store) {
+      if (now > entry.resetTime) {
+        store.delete(key);
+      }
+    }
+  }, windowMs);
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    const now = Date.now();
+
+    let entry = store.get(key);
+
+    if (!entry || now > entry.resetTime) {
+      entry = { count: 1, resetTime: now + windowMs };
+      store.set(key, entry);
+      next();
+      return;
+    }
+
+    entry.count++;
+
+    if (entry.count > max) {
+      const retryAfter = Math.ceil((entry.resetTime - now) / 1000);
+      res.setHeader("Retry-After", String(retryAfter));
+      res.status(429).json({
+        error: "请求过于频繁",
+        message: `请在 ${retryAfter} 秒后重试`,
+      });
+      return;
+    }
+
+    next();
+  };
+}
+
+// 全局速率限制：100 次/分钟
+const globalRateLimiter = createRateLimiter(60 * 1000, 100);
+// 上传接口严格限制：10 次/分钟
+const uploadRateLimiter = createRateLimiter(60 * 1000, 10);
+
 // 静态资源托管
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+
+// 全局速率限制应用于所有 API
+app.use("/api", globalRateLimiter);
+
+// 上传接口加更严格限制
+app.use("/api/music/upload", uploadRateLimiter);
 
 // 路由注册
 app.use("/api/music", musicRoutes);
 app.use("/api/songlists", songlistRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/cover", coverRoutes);
 
 // 全局错误处理中间件 - 必须放在所有路由之后
 app.use(

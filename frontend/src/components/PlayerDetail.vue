@@ -45,10 +45,27 @@
             <div class="song-meta">
               <h1 class="song-title">{{ song?.title }}</h1>
               <p class="song-artist">{{ song?.artist }}</p>
+              <div v-if="aiTags" class="ai-tags">
+                <span class="ai-tag genre-tag">{{ aiTags.genre }}</span>
+                <span class="ai-tag mood-tag" :class="'mood-' + aiTags.mood">{{ aiTags.mood }}</span>
+              </div>
             </div>
           </div>
 
           <div class="lyrics-section" ref="lyricContainer" @scroll="handleUserScroll">
+            <div v-if="lyrics.length > 0" class="lyrics-toolbar">
+              <button
+                class="translate-btn"
+                :class="{ active: showTranslation, loading: isTranslating }"
+                :disabled="isTranslating"
+                @click="toggleTranslation"
+              >
+                <i v-if="isTranslating" class="fa-solid fa-spinner fa-spin"></i>
+                <i v-else class="fa-solid fa-language"></i>
+                <span>{{ isTranslating ? '翻译中...' : (showTranslation ? '隐藏翻译' : '翻译') }}</span>
+              </button>
+            </div>
+
             <div v-if="loadingLyrics" class="lyrics-status">
               <i class="fa-solid fa-spinner fa-spin"></i>
               <span>正在搜索歌词...</span>
@@ -65,12 +82,24 @@
               <div
                 v-for="(line, index) in lyrics"
                 :key="index"
-                class="lyric-line"
-                :class="{ 'active': currentLineIndex === index, 'karaoke': karaokeMode && currentLineIndex === index }"
-                :style="currentLineIndex === index ? { '--progress': karaokeProgress } : {}"
-                @click="seekToLyric(line.time)"
+                class="lyric-line-wrapper"
+                :class="{ 'active': currentLineIndex === index, 'click-flash': clickedLineIndex === index }"
+                @click="handleLyricClick(line.time, index)"
               >
-                {{ line.text }}
+                <div
+                  class="lyric-line"
+                  :class="{ 'active': currentLineIndex === index, 'karaoke': karaokeMode && currentLineIndex === index }"
+                  :style="currentLineIndex === index ? { '--progress': karaokeProgress } : {}"
+                >
+                  {{ line.text }}
+                </div>
+                <div
+                  v-if="showTranslation && translatedTexts[index]"
+                  class="lyric-translation"
+                  :class="{ 'active': currentLineIndex === index }"
+                >
+                  {{ translatedTexts[index] }}
+                </div>
               </div>
               <div class="lyric-spacer"></div>
             </div>
@@ -86,6 +115,7 @@
             <button class="action-btn" aria-label="播放队列" @click="openQueue"><i class="fa-solid fa-list-ul"></i></button>
             <button class="action-btn" aria-label="添加到歌单" @click="showPicker = true"><i class="fa-regular fa-plus"></i></button>
             <button class="action-btn" :class="{ active: showNfcPanel }" aria-label="碰一碰分享" @click="showNfcPanel = !showNfcPanel"><i class="fa-solid fa-bolt"></i></button>
+            <button class="action-btn ai-recommend-btn" :class="{ active: showAiRecommendPanel }" aria-label="AI 推荐" @click="openAiRecommend"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
           </div>
         </footer>
 
@@ -103,6 +133,42 @@
             <NFCWriter v-if="song" :song="song" />
           </div>
         </Transition>
+
+        <!-- AI 推荐面板 -->
+        <Transition name="nfc-slide-up">
+          <div v-if="showAiRecommendPanel" class="ai-recommend-panel">
+            <div class="nfc-panel-header">
+              <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI 推荐</span>
+              <button class="close-nfc-btn" @click="showAiRecommendPanel = false">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div v-if="aiRecommendLoading" class="ai-recommend-loading">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              <span>正在分析音乐偏好...</span>
+            </div>
+            <div v-else-if="aiRecommendations.length === 0" class="ai-recommend-empty">
+              暂无推荐
+            </div>
+            <div v-else class="ai-recommend-list">
+              <div
+                v-for="rec in aiRecommendations"
+                :key="rec.song.fingerprint"
+                class="ai-recommend-item"
+                @click="playAiRecommendSong(rec.song)"
+              >
+                <div class="ai-rec-info">
+                  <span class="ai-rec-title">{{ rec.song.title }}</span>
+                  <span class="ai-rec-artist">{{ rec.song.artist }}</span>
+                </div>
+                <div class="ai-rec-meta">
+                  <span class="ai-rec-score">{{ rec.score }}%</span>
+                  <span class="ai-rec-reason">{{ rec.reason }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Transition>
       </div>
     </Transition>
   </div>
@@ -118,11 +184,15 @@ import { useCover } from '@/composables/useCover';
 import { useSongsStore } from '@/store/songs';
 import { useToast } from '@/composables/useToast';
 import { useAudioVisualizer } from '@/composables/useAudioVisualizer';
+import { useAiLyrics } from '@/composables/useAiLyrics';
+import { useAiRecommend } from '@/composables/useAiRecommend';
 import NFCWriter from './NFCWriter.vue';
 import PlaylistPicker from './PlaylistPicker.vue';
 
 const songsStore = useSongsStore();
 const { success } = useToast();
+const { translateLyrics, isTranslating } = useAiLyrics();
+const { recommendations: aiRecommendations, loading: aiRecommendLoading, fetchRecommendations } = useAiRecommend();
 
 const props = defineProps<{
   show: boolean;
@@ -141,8 +211,20 @@ const isUserScrolling = ref(false);
 const karaokeMode = ref(true);
 const showNfcPanel = ref(false);
 const showPicker = ref(false);
+const clickedLineIndex = ref(-1);
+let clickFlashTimer: ReturnType<typeof setTimeout> | null = null;
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 let lyricsAbort: AbortController | null = null;
+
+// 歌词翻译状态
+const showTranslation = ref(false);
+const translatedTexts = ref<string[]>([]);
+
+// AI 推荐面板
+const showAiRecommendPanel = ref(false);
+
+// AI 标签
+const aiTags = ref<{ genre: string; mood: string } | null>(null);
 
 // 音频可视化
 const { isVisualizing, connect, startVisualization, stopVisualization } = useAudioVisualizer();
@@ -213,6 +295,9 @@ watch(() => props.song, async (newSong) => {
   // 切歌时停止可视化
   stopVisualization();
   if (lyricsAbort) { lyricsAbort.abort(); lyricsAbort = null; }
+  // 切歌时重置翻译状态
+  showTranslation.value = false;
+  translatedTexts.value = [];
   if (!newSong) { lyrics.value = []; return; }
   loadingLyrics.value = true;
   lyrics.value = [];
@@ -266,11 +351,64 @@ const handleUserScroll = () => {
 
 const seekToLyric = (time: number) => emit('seek', time);
 
+const handleLyricClick = (time: number, index: number) => {
+  seekToLyric(time);
+  // 触发点击闪烁动画
+  clickedLineIndex.value = index;
+  if (clickFlashTimer) clearTimeout(clickFlashTimer);
+  clickFlashTimer = setTimeout(() => { clickedLineIndex.value = -1; }, 400);
+};
+
+// --- AI 歌词翻译 ---
+const toggleTranslation = async () => {
+  if (showTranslation.value) {
+    showTranslation.value = false
+    return
+  }
+  if (translatedTexts.value.length > 0) {
+    showTranslation.value = true
+    return
+  }
+  if (!lyrics.value.length) return
+  const texts = lyrics.value.map(l => l.text)
+  translatedTexts.value = await translateLyrics(texts, 'zh')
+  showTranslation.value = true
+}
+
+// --- AI 推荐面板 ---
+const openAiRecommend = async () => {
+  showAiRecommendPanel.value = true
+  if (props.song) {
+    await fetchRecommendations(props.song.fingerprint, songsStore.songs)
+  }
+}
+
+const playAiRecommendSong = (song: Song) => {
+  songsStore.setCurrentSong(song)
+}
+
+// --- AI 标签（切歌时自动生成 mock） ---
+watch(() => props.song, async (newSong) => {
+  if (!newSong) { aiTags.value = null; return }
+  // Mock 标签生成（延迟模拟 API 调用）
+  const genres = ['Pop', 'Rock', 'R&B', 'Electronic', 'Jazz', 'Classical', 'Hip-Hop']
+  const moods = ['energetic', 'calm', 'neutral'] as const
+  await new Promise(resolve => setTimeout(resolve, 500))
+  aiTags.value = {
+    genre: genres[hashString(newSong.fingerprint) % genres.length],
+    mood: moods[hashString(newSong.fingerprint + 'mood') % moods.length]
+  }
+})
+
 
 onBeforeUnmount(() => {
   if (scrollTimer) {
     clearTimeout(scrollTimer);
     scrollTimer = null;
+  }
+  if (clickFlashTimer) {
+    clearTimeout(clickFlashTimer);
+    clickFlashTimer = null;
   }
 });
 
@@ -419,9 +557,26 @@ const hasRealCover = computed(() => !!coverUrl.value);
 
 .lyrics-list { display: flex; flex-direction: column; }
 .lyric-spacer { height: 160px; }
+.lyric-line-wrapper {
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-radius: 8px;
+  padding: 0 8px;
+}
+.lyric-line-wrapper:active {
+  transform: scale(0.97);
+}
+.lyric-line-wrapper.click-flash {
+  animation: lyric-click-pulse 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes lyric-click-pulse {
+  0% { transform: scale(1); background: transparent; }
+  30% { transform: scale(1.04); background: rgba(255, 107, 107, 0.12); }
+  100% { transform: scale(1); background: transparent; }
+}
 .lyric-line {
   height: 44px; line-height: 44px; font-size: 18px;
-  color: rgba(255, 255, 255, 0.3); cursor: pointer; transition: all 0.4s;
+  color: rgba(255, 255, 255, 0.3); transition: all 0.4s;
   text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lyric-line.active { color: white; font-size: 22px; font-weight: 700; text-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
@@ -489,6 +644,201 @@ const hasRealCover = computed(() => !!coverUrl.value);
 }
 .visualizer-btn:hover, .visualizer-mode-btn:hover { color: rgba(255, 255, 255, 0.8); }
 .visualizer-btn.active { color: #a5d8ff; background: rgba(165, 216, 255, 0.15); }
+
+/* --- AI 歌词翻译 --- */
+.lyrics-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 4px 8px;
+}
+
+.translate-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 14px;
+  transition: all 0.3s;
+}
+
+.translate-btn:hover {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.translate-btn.active {
+  color: #a5d8ff;
+  background: rgba(165, 216, 255, 0.12);
+  border-color: rgba(165, 216, 255, 0.25);
+}
+
+.translate-btn.loading {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.lyric-translation {
+  font-size: 13px;
+  line-height: 20px;
+  color: rgba(255, 255, 255, 0.25);
+  padding-bottom: 4px;
+  transition: all 0.4s;
+}
+
+.lyric-translation.active {
+  color: rgba(165, 216, 255, 0.55);
+  font-size: 14px;
+}
+
+/* --- AI 标签 --- */
+.ai-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  justify-content: center;
+}
+
+.ai-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.genre-tag {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.mood-energetic {
+  background: rgba(255, 82, 82, 0.15);
+  color: #ff6b6b;
+  border: 1px solid rgba(255, 82, 82, 0.25);
+}
+
+.mood-calm {
+  background: rgba(100, 181, 246, 0.15);
+  color: #64b5f6;
+  border: 1px solid rgba(100, 181, 246, 0.25);
+}
+
+.mood-neutral {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* --- AI 推荐按钮 --- */
+.ai-recommend-btn.active {
+  color: #a5d8ff;
+}
+
+/* --- AI 推荐面板 --- */
+.ai-recommend-panel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(20, 20, 20, 0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px 20px 0 0;
+  padding: 20px;
+  z-index: 10;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.ai-recommend-loading,
+.ai-recommend-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 30px 0;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 14px;
+}
+
+.ai-recommend-loading i {
+  font-size: 24px;
+}
+
+.ai-recommend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-recommend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.ai-recommend-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateX(4px);
+}
+
+.ai-rec-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ai-rec-title {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-rec-artist {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+}
+
+.ai-rec-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: 16px;
+  flex-shrink: 0;
+}
+
+.ai-rec-score {
+  color: #a5d8ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ai-rec-reason {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 11px;
+}
 
 /* NFC 碰一碰分享面板 */
 .nfc-panel-wrapper {

@@ -7,8 +7,8 @@ const router = express.Router();
 router.get('/list', getSonglists);
 router.get('/songs/:id', getSonglistSongs);
 router.post('/create', createSonglist);
-router.post('/delete', deleteSonglist);
-router.post('/update', updateSonglist);
+router.delete('/delete', deleteSonglist);
+router.put('/update', updateSonglist);
 router.post('/add-song', addSongToPlaylist);
 router.post('/remove-song', removeSongFromPlaylist);
 

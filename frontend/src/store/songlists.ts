@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Songlist, Song } from '@/types/song'
 import { getUserId } from '@/utils/userId'
+import { useToast } from '@/composables/useToast'
 
 /**
  * 歌单管理仓库 (Songlists Store)
@@ -43,6 +44,7 @@ export const useSonglistsStore = defineStore('songlists', () => {
    * @param name 歌单名称
    */
   async function addSonglist(name: string) {
+    const { error: toastError } = useToast();
     const id = crypto.randomUUID();
     const newSonglist: Songlist = {
       id,
@@ -56,12 +58,12 @@ export const useSonglistsStore = defineStore('songlists', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSonglist)
       });
-      if (!response.ok) throw new Error('同步歌单到后端失败');
-      songlists.value.push(newSonglist);
+      if (!response.ok) throw new Error('创建歌单失败');
+      // API 成功后再更新本地状态
+      songlists.value = [...songlists.value, newSonglist];
     } catch (error) {
       console.error('addSonglist error:', error);
-      // 即使后端失败，本地先加上去
-      songlists.value.push(newSonglist);
+      toastError('创建歌单失败，请稍后重试');
     }
   }
 
@@ -70,6 +72,7 @@ export const useSonglistsStore = defineStore('songlists', () => {
    * @param id 歌单 ID
    */
   async function deleteSonglist(id: string) {
+    const { error: toastError } = useToast();
     try {
       const response = await fetch('/api/songlists/delete', {
         method: 'POST',
@@ -77,11 +80,11 @@ export const useSonglistsStore = defineStore('songlists', () => {
         body: JSON.stringify({ id })
       });
       if (!response.ok) throw new Error('删除歌单失败');
+      // API 成功后再更新本地状态
       songlists.value = songlists.value.filter(list => list.id !== id);
     } catch (error) {
       console.error('deleteSonglist error:', error);
-      // 即使后端失败，本地也移除
-      songlists.value = songlists.value.filter(list => list.id !== id);
+      toastError('删除歌单失败，请稍后重试');
     }
   }
 
@@ -98,8 +101,10 @@ export const useSonglistsStore = defineStore('songlists', () => {
         body: JSON.stringify({ id, name })
       });
       if (!response.ok) throw new Error('更新歌单失败');
-      const songlist = songlists.value.find(s => s.id === id);
-      if (songlist) songlist.name = name;
+      // 不可变更新
+      songlists.value = songlists.value.map(s =>
+        s.id === id ? { ...s, name } : s
+      );
     } catch (error) {
       console.error('updateSonglistName error:', error);
     }

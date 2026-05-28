@@ -1,7 +1,7 @@
 <template>
   <Glimmer />
 
-  <template v-if="!isAdminRoute">
+  <template v-if="!hideChrome">
     <header class="header">
       <nav id="nav">
         <div id="nav-name">
@@ -104,7 +104,7 @@ const route = useRoute();
 const { setTheme } = useTheme();
 const songsStore = useSongsStore();
 
-const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+const hideChrome = computed(() => route.path.startsWith('/admin') || route.path === '/play');
 
 const showSearch = ref(false)
 const showDrop = ref(false)

@@ -44,6 +44,12 @@ const router = createRouter({
       component: () => import('@/pages/FM.vue'),
     },
     {
+      path: '/play',
+      name: 'PlaySong',
+      component: () => import('@/pages/PlaySong.vue'),
+      meta: { hideSidebar: true },
+    },
+    {
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },

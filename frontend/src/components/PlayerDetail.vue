@@ -85,8 +85,22 @@
             <button class="action-btn" aria-label="下载" @click="downloadSong"><i class="fa-solid fa-download"></i></button>
             <button class="action-btn" aria-label="播放队列" @click="openQueue"><i class="fa-solid fa-list-ul"></i></button>
             <button class="action-btn" aria-label="评论"><i class="fa-regular fa-comment-dots"></i></button>
+            <button class="action-btn" :class="{ active: showNfcPanel }" aria-label="碰一碰分享" @click="showNfcPanel = !showNfcPanel"><i class="fa-solid fa-bolt"></i></button>
           </div>
         </footer>
+
+        <!-- NFC 碰一碰分享面板 -->
+        <Transition name="nfc-slide-up">
+          <div v-if="showNfcPanel" class="nfc-panel-wrapper">
+            <div class="nfc-panel-header">
+              <span>碰一碰分享</span>
+              <button class="close-nfc-btn" @click="showNfcPanel = false">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <NFCWriter v-if="song" :song="song" />
+          </div>
+        </Transition>
       </div>
     </Transition>
   </div>
@@ -102,6 +116,7 @@ import { useCover } from '@/composables/useCover';
 import { useSongsStore } from '@/store/songs';
 import { useToast } from '@/composables/useToast';
 import { useAudioVisualizer } from '@/composables/useAudioVisualizer';
+import NFCWriter from './NFCWriter.vue';
 
 const songsStore = useSongsStore();
 const { success } = useToast();
@@ -121,6 +136,7 @@ const lyrics = ref<LyricLine[]>([]);
 const loadingLyrics = ref(false);
 const isUserScrolling = ref(false);
 const karaokeMode = ref(true);
+const showNfcPanel = ref(false);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 let lyricsAbort: AbortController | null = null;
 
@@ -223,6 +239,7 @@ watch(() => props.currentTime, (time) => {
 });
 
 watch(() => props.show, (val) => {
+  if (!val) showNfcPanel.value = false;
   if (val) nextTick(() => scrollToActiveLine(false));
 });
 
@@ -468,4 +485,55 @@ const hasRealCover = computed(() => !!coverUrl.value);
 }
 .visualizer-btn:hover, .visualizer-mode-btn:hover { color: rgba(255, 255, 255, 0.8); }
 .visualizer-btn.active { color: #a5d8ff; background: rgba(165, 216, 255, 0.15); }
+
+/* NFC 碰一碰分享面板 */
+.nfc-panel-wrapper {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(20, 20, 20, 0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px 20px 0 0;
+  padding: 20px;
+  z-index: 10;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.nfc-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.close-nfc-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  padding: 6px;
+  font-size: 18px;
+  transition: color 0.2s;
+}
+
+.close-nfc-btn:hover {
+  color: white;
+}
+
+.nfc-slide-up-enter-active,
+.nfc-slide-up-leave-active {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s;
+}
+
+.nfc-slide-up-enter-from,
+.nfc-slide-up-leave-to {
+  transform: translateY(100%);
+  opacity: 0;
+}
 </style>

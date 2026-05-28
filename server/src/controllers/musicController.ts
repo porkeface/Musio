@@ -562,3 +562,31 @@ export const adminDeleteSong = (req: Request, res: Response) => {
     res.status(500).json({ error: "删除歌曲失败" });
   }
 };
+
+/**
+ * 通过指纹查询歌曲信息（NFC 音乐分享）
+ */
+export const getSongByFingerprint = (req: Request, res: Response) => {
+  const { fp } = req.params;
+
+  if (!fp || typeof fp !== "string") {
+    res.status(400).json({ error: "缺少指纹参数" });
+    return;
+  }
+
+  try {
+    const song = musio
+      .prepare("SELECT * FROM allmusics WHERE fingerprint = ?")
+      .get(fp);
+
+    if (!song) {
+      res.status(404).json({ error: "歌曲不存在" });
+      return;
+    }
+
+    res.status(200).json({ data: song });
+  } catch (error) {
+    console.error("查询歌曲失败:", error);
+    res.status(500).json({ error: "查询歌曲失败" });
+  }
+};

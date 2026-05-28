@@ -1,6 +1,7 @@
 <template>
   <footer class="player-bar" :class="{ 'has-song': !!songsStore.currentSong }">
     <audio
+      id="audio-player"
       ref="audioPlayer"
       :src="songsStore.currentSongUrl"
       @timeupdate="onTimeUpdate"
@@ -19,7 +20,7 @@
           <div class="title">{{ songsStore.currentSong.title }}</div>
           <div class="artist">{{ songsStore.currentSong.artist }}</div>
         </div>
-        <button class="like-btn" @click.stop="songsStore.toggleLike(songsStore.currentSong.fingerprint)">
+        <button class="like-btn" aria-label="喜欢" @click.stop="songsStore.toggleLike(songsStore.currentSong.fingerprint)">
           <i :class="songsStore.likedSet[songsStore.currentSong.fingerprint] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
         </button>
       </div>
@@ -27,27 +28,55 @@
       <!-- 中间：播放控制 & 进度条 -->
       <div class="main-controls">
         <div class="button-group">
-          <button class="mode-btn" @click="songsStore.togglePlayMode" :title="playModeTitle">
+          <button class="mode-btn" aria-label="播放模式" @click="songsStore.togglePlayMode" :title="playModeTitle">
             <i :class="playModeIcon"></i>
           </button>
-          <button class="nav-btn" @click="songsStore.playPrev">
+          <button class="nav-btn" aria-label="上一首" @click="songsStore.playPrev">
             <i class="fa-solid fa-backward-step"></i>
           </button>
-          <button class="play-pause-btn" @click="songsStore.togglePlay">
+          <button class="play-pause-btn" aria-label="播放/暂停" @click="songsStore.togglePlay">
             <i :class="songsStore.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
           </button>
-          <button class="nav-btn" @click="songsStore.playNext">
+          <button class="nav-btn" aria-label="下一首" @click="songsStore.playNext">
             <i class="fa-solid fa-forward-step"></i>
           </button>
           <div class="volume-container">
             <i class="fa-solid fa-volume-high"></i>
             <div class="volume-slider-wrapper">
-              <input type="range" min="0" max="1" step="0.01" v-model="volume" class="volume-slider" />
+              <input type="range" min="0" max="1" step="0.01" v-model="volume" class="volume-slider" aria-label="音量" />
             </div>
           </div>
-          <button class="queue-btn" @click="songsStore.toggleQueuePanel" title="播放队列">
+          <button class="queue-btn" aria-label="播放队列" @click="songsStore.toggleQueuePanel" title="播放队列">
             <i class="fa-solid fa-list-ul"></i>
           </button>
+          <div class="sleep-timer-wrapper">
+            <button
+              class="timer-btn"
+              :class="{ active: isActive }"
+              @click.stop="showTimerMenu = !showTimerMenu"
+              :title="isActive ? `睡眠定时: ${formattedTime}` : '睡眠定时'"
+            >
+              <i class="fa-solid fa-moon"></i>
+              <span v-if="isActive" class="timer-badge">{{ formattedTime }}</span>
+            </button>
+            <Transition name="fade">
+              <div v-if="showTimerMenu" class="timer-menu">
+                <div v-if="isActive" class="timer-option cancel" @click="stopTimer(); showTimerMenu = false">
+                  <i class="fa-solid fa-xmark"></i>
+                  <span>取消定时</span>
+                </div>
+                <div
+                  v-for="opt in timerOptions"
+                  :key="opt.minutes"
+                  class="timer-option"
+                  @click="handleSleepTimer(opt.minutes)"
+                >
+                  <i class="fa-solid fa-clock"></i>
+                  <span>{{ opt.label }}</span>
+                </div>
+              </div>
+            </Transition>
+          </div>
         </div>
 
         <div class="progress-container">
@@ -61,7 +90,7 @@
         </div>
       </div>
     </div>
-    
+
     <div class="no-song-hint" v-else>
       <i class="fa-solid fa-compact-disc"></i>
       选择一首歌曲开始享受音乐
@@ -70,8 +99,8 @@
 
   <!-- 使用 Teleport 将详情页挂载到 body，确保其 z-index 全局生效 -->
   <Teleport to="body">
-    <PlayerDetail 
-      :show="showDetail" 
+    <PlayerDetail
+      :show="showDetail"
       :song="songsStore.currentSong"
       :isPlaying="songsStore.isPlaying"
       :currentTime="currentTime"
@@ -88,6 +117,7 @@ import PlayerDetail from './PlayerDetail.vue';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
 import { useCover } from '@/composables/useCover';
+import { useSleepTimer } from '@/composables/useSleepTimer';
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const progressBar = ref<HTMLElement | null>(null);
@@ -100,6 +130,17 @@ const VOLUME_KEY = 'musio_volume';
 const volume = ref(parseFloat(localStorage.getItem(VOLUME_KEY) || '0.7'));
 const showDetail = ref(false);
 let playTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+// 睡眠定时器
+const { formattedTime, isActive, start: startTimer, stop: stopTimer } = useSleepTimer();
+const showTimerMenu = ref(false);
+const timerOptions = [
+  { label: '15 分钟', minutes: 15 },
+  { label: '30 分钟', minutes: 30 },
+  { label: '45 分钟', minutes: 45 },
+  { label: '60 分钟', minutes: 60 },
+  { label: '90 分钟', minutes: 90 },
+];
 
 // 计算属性
 const progressPercent = computed(() => {
@@ -180,6 +221,40 @@ const onSeek = (time: number) => {
   }
 };
 
+// 睡眠定时器操作
+const handleSleepTimer = (minutes: number) => {
+  const audioEl = document.getElementById('audio-player') as HTMLAudioElement;
+  if (!audioEl) return;
+
+  startTimer(minutes, () => {
+    // 5 秒内渐弱然后暂停
+    const fadeSteps = 50;
+    const fadeInterval = 100;
+    const originalVolume = audioEl.volume;
+    const volumeStep = originalVolume / fadeSteps;
+    let step = 0;
+    const fadeId = setInterval(() => {
+      step++;
+      audioEl.volume = Math.max(0, audioEl.volume - volumeStep);
+      if (step >= fadeSteps) {
+        clearInterval(fadeId);
+        audioEl.pause();
+        // 恢复音量到 fade 前的值，同步到 ref
+        audioEl.volume = originalVolume;
+        volume.value = originalVolume;
+      }
+    }, fadeInterval);
+  });
+  showTimerMenu.value = false;
+};
+
+const onTimerClickOutside = (e: MouseEvent) => {
+  const target = e.target as HTMLElement;
+  if (!target.closest('.sleep-timer-wrapper')) {
+    showTimerMenu.value = false;
+  }
+};
+
 // 监听
 watch(() => songsStore.currentSong, (newSong) => {
   if (newSong && audioPlayer.value) {
@@ -243,6 +318,7 @@ onMounted(() => {
   window.addEventListener('musio:volume', onVolumeDelta);
   window.addEventListener('musio:mute', onMuteToggle);
   window.addEventListener('musio:close-panel', onClosePanel);
+  document.addEventListener('click', onTimerClickOutside);
 });
 
 onBeforeUnmount(() => {
@@ -250,6 +326,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('musio:volume', onVolumeDelta);
   window.removeEventListener('musio:mute', onMuteToggle);
   window.removeEventListener('musio:close-panel', onClosePanel);
+  document.removeEventListener('click', onTimerClickOutside);
 });
 
 onBeforeUnmount(() => {
@@ -273,7 +350,7 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
-  z-index: 4000; /* 提升层级，使其高于 PlayerDetail 的遮罩层 */
+  z-index: 4000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -506,6 +583,91 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   cursor: pointer;
 }
+
+/* 睡眠定时器 */
+.sleep-timer-wrapper {
+  position: relative;
+}
+
+.timer-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted, rgba(255, 255, 255, 0.5));
+  font-size: 16px;
+  cursor: pointer;
+  padding: 6px;
+  transition: 0.3s;
+  position: relative;
+}
+
+.timer-btn:hover {
+  color: var(--text-primary, white);
+}
+
+.timer-btn.active {
+  color: #a5d8ff;
+}
+
+.timer-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  font-size: 9px;
+  background: rgba(165, 216, 255, 0.2);
+  color: #a5d8ff;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: monospace;
+  white-space: nowrap;
+}
+
+.timer-menu {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 8px;
+  background: rgba(30, 30, 30, 0.95);
+  backdrop-filter: blur(15px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 6px;
+  min-width: 140px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 100;
+}
+
+.timer-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.timer-option:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary, white);
+}
+
+.timer-option.cancel {
+  color: #ff6b6b;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 4px;
+  padding-bottom: 10px;
+}
+
+.timer-option.cancel:hover {
+  background: rgba(255, 107, 107, 0.1);
+  color: #ff6b6b;
+}
+
+.fade-enter-active, .fade-leave-active { transition: opacity 0.2s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 
 .no-song-hint {
   display: flex;

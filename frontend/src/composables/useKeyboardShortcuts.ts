@@ -32,7 +32,7 @@ export function emitToggleHelp() {
 function isInputElement(el: Element | null): boolean {
   if (!el) return false
   const tag = el.tagName.toLowerCase()
-  return tag === 'input' || tag === 'textarea' || (el as HTMLElement).isContentEditable
+  return tag === 'input' || tag === 'textarea' || tag === 'button' || tag === 'select' || (el as HTMLElement).isContentEditable
 }
 
 export function useKeyboardShortcuts() {
@@ -91,7 +91,12 @@ export function useKeyboardShortcuts() {
         emitAudioMute()
         break
       case 'Escape':
-        emitClosePanel()
+        // 优先关闭队列面板，再关闭 PlayerDetail
+        if (store.queuePanelVisible) {
+          store.queuePanelVisible = false
+        } else {
+          emitClosePanel()
+        }
         break
       case '?':
         e.preventDefault()

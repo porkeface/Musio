@@ -6,7 +6,7 @@
           <div class="queue-header">
             <h3>播放队列</h3>
             <span class="queue-count">{{ songsStore.songs.length }} 首</span>
-            <button class="close-btn" @click="songsStore.toggleQueuePanel">
+            <button class="close-btn" aria-label="关闭队列" @click="songsStore.toggleQueuePanel">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -31,10 +31,10 @@
                 <div class="queue-item-artist">{{ song.artist }}</div>
               </div>
               <div class="queue-item-actions">
-                <button class="queue-action-btn" title="移至下一首" @click.stop="songsStore.moveToNext(index)">
+                <button class="queue-action-btn" aria-label="移到下一首" title="移至下一首" @click.stop="songsStore.moveToNext(index)">
                   <i class="fa-solid fa-arrow-up"></i>
                 </button>
-                <button class="queue-action-btn remove" title="从队列移除" @click.stop="songsStore.removeFromQueue(index)">
+                <button class="queue-action-btn remove" aria-label="从队列移除" title="从队列移除" @click.stop="songsStore.removeFromQueue(index)">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>

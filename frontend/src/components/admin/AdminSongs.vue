@@ -61,18 +61,18 @@
             <td class="col-size">{{ formatSize(song.size) }}</td>
             <td class="col-actions">
               <template v-if="editingId === song.fingerprint">
-                <button class="action-btn save" @click="saveEdit(song.fingerprint)" title="保存">
+                <button class="action-btn save" aria-label="保存" @click="saveEdit(song.fingerprint)" title="保存">
                   <i class="fa-solid fa-check"></i>
                 </button>
-                <button class="action-btn cancel" @click="cancelEdit" title="取消">
+                <button class="action-btn cancel" aria-label="取消" @click="cancelEdit" title="取消">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </template>
               <template v-else>
-                <button class="action-btn edit" @click="startEdit(song)" title="编辑">
+                <button class="action-btn edit" aria-label="编辑" @click="startEdit(song)" title="编辑">
                   <i class="fa-solid fa-pen"></i>
                 </button>
-                <button class="action-btn delete" @click="confirmDelete(song)" title="删除">
+                <button class="action-btn delete" aria-label="删除" @click="confirmDelete(song)" title="删除">
                   <i class="fa-solid fa-trash"></i>
                 </button>
               </template>
@@ -83,11 +83,11 @@
     </div>
 
     <div v-if="totalPages > 1" class="pagination">
-      <button :disabled="page <= 1" @click="goToPage(page - 1)">
+      <button :disabled="page <= 1" aria-label="上一页" @click="goToPage(page - 1)">
         <i class="fa-solid fa-chevron-left"></i>
       </button>
       <span class="page-info">{{ page }} / {{ totalPages }}</span>
-      <button :disabled="page >= totalPages" @click="goToPage(page + 1)">
+      <button :disabled="page >= totalPages" aria-label="下一页" @click="goToPage(page + 1)">
         <i class="fa-solid fa-chevron-right"></i>
       </button>
     </div>

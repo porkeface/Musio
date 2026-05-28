@@ -5,7 +5,7 @@
         <i class="fa-solid fa-wand-magic-sparkles"></i>
         每日推荐
       </h2>
-      <button class="refresh-btn" @click="refreshRecommend">
+      <button class="refresh-btn" aria-label="刷新推荐" @click="refreshRecommend">
         <i class="fa-solid fa-arrows-rotate"></i>
       </button>
     </div>
@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
 

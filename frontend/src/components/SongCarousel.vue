@@ -6,15 +6,17 @@
         精选发现
       </h2>
       <div class="nav-controls" v-if="songs.length > visibleCount">
-        <button 
-          class="nav-circle-btn" 
+        <button
+          class="nav-circle-btn"
+          aria-label="上一页"
           :class="{ disabled: currentIndex <= 0 }"
           @click="prev"
         >
           <i class="fa-solid fa-chevron-left"></i>
         </button>
-        <button 
-          class="nav-circle-btn" 
+        <button
+          class="nav-circle-btn"
+          aria-label="下一页"
           :class="{ disabled: currentIndex >= maxIndex }"
           @click="next"
         >
@@ -56,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watchEffect } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';

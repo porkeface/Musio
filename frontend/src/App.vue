@@ -34,31 +34,31 @@
               <form method="get" @submit.prevent="submitSearch" :class="{ 'active-form': showSearch }">
                 <input v-show="showSearch" type="search" class="search-input" placeholder="搜索..." v-model="query"
                   ref="searchInput" @blur="handleBlur" />
-                <button type="submit" class="search-btn" @click="toggleSearch">
+                <button type="submit" class="search-btn" aria-label="搜索" @click="toggleSearch">
                   <i class="fas fa-search"></i>
                 </button>
               </form>
             </div>
 
             <div id="dropdown" @click="toggleMenu" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
-              <button id="mode-control" type="button">
+              <button id="mode-control" type="button" aria-label="切换主题">
                 <i class="fal fa-sun down"></i>
               </button>
               <ul v-show="showDrop">
                 <li>
-                  <button type="button" @click="setTheme('light'); showDrop = false">
+                  <button type="button" aria-label="浅色主题" @click="setTheme('light'); showDrop = false">
                     <i class="fal fa-sun down"></i>
                     <span>Light</span>
                   </button>
                 </li>
                 <li>
-                  <button type="button" @click="setTheme('dark'); showDrop = false">
+                  <button type="button" aria-label="深色主题" @click="setTheme('dark'); showDrop = false">
                     <i class="fal fa-moon down"></i>
                     <span>Dark</span>
                   </button>
                 </li>
                 <li>
-                  <button type="button" @click="setTheme('auto'); showDrop = false">
+                  <button type="button" aria-label="自动主题" @click="setTheme('auto'); showDrop = false">
                     <i class="fas fa-adjust"></i>
                     <span>Auto</span>
                   </button>
@@ -77,6 +77,7 @@
     <AudioControlsComponent />
     <KeyboardHelp />
     <PlayQueue />
+    <ToastContainer />
   </template>
 
   <template v-else>
@@ -90,6 +91,7 @@ import Glimmer from '@/components/Glimmer.vue';
 import AudioControlsComponent from '@/components/AudioControlsComponent.vue';
 import KeyboardHelp from '@/components/KeyboardHelp.vue';
 import PlayQueue from '@/components/PlayQueue.vue';
+import ToastContainer from '@/components/ToastContainer.vue';
 
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { RouterView, RouterLink, useRouter, useRoute } from 'vue-router';

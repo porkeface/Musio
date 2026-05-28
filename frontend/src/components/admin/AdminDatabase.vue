@@ -29,7 +29,7 @@
               {{ selectedTable }}
               <span class="row-count">({{ tableData.total }} 行)</span>
             </h3>
-            <button class="refresh-btn" @click="fetchTableData(selectedTable)" title="刷新">
+            <button class="refresh-btn" aria-label="刷新" @click="fetchTableData(selectedTable)" title="刷新">
               <i class="fa-solid fa-rotate-right"></i>
             </button>
           </div>
@@ -63,11 +63,11 @@
           </div>
 
           <div v-if="tableData.total > tableData.limit" class="table-pagination">
-            <button :disabled="tableData.page <= 1" @click="fetchTableData(selectedTable, tableData.page - 1)">
+            <button :disabled="tableData.page <= 1" aria-label="上一页" @click="fetchTableData(selectedTable, tableData.page - 1)">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
             <span class="page-info">{{ tableData.page }} / {{ Math.ceil(tableData.total / tableData.limit) }}</span>
-            <button :disabled="tableData.page >= Math.ceil(tableData.total / tableData.limit)" @click="fetchTableData(selectedTable, tableData.page + 1)">
+            <button :disabled="tableData.page >= Math.ceil(tableData.total / tableData.limit)" aria-label="下一页" @click="fetchTableData(selectedTable, tableData.page + 1)">
               <i class="fa-solid fa-chevron-right"></i>
             </button>
           </div>
@@ -92,7 +92,7 @@
               @keydown.ctrl.enter="executeSql"
               @keydown.meta.enter="executeSql"
             ></textarea>
-            <button class="sql-run-btn" @click="executeSql" :disabled="queryLoading || !sqlInput.trim()">
+            <button class="sql-run-btn" aria-label="执行查询" @click="executeSql" :disabled="queryLoading || !sqlInput.trim()">
               <i :class="queryLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i>
               执行
             </button>

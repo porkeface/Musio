@@ -3,7 +3,7 @@
     <!-- 顶部英雄区域 -->
     <div class="playlist-hero">
       <div class="hero-main">
-        <button class="back-btn" @click="goBack">
+        <button class="back-btn" aria-label="返回" @click="goBack">
           <i class="fa-solid fa-arrow-left"></i>
         </button>
         <div class="playlist-icon-box">
@@ -17,7 +17,7 @@
         </div>
       </div>
       <div class="hero-actions">
-        <button v-if="canDelete" class="delete-btn" @click="handleDeletePlaylist">
+        <button v-if="canDelete" class="delete-btn" aria-label="删除歌单" @click="handleDeletePlaylist">
           <i class="fa-solid fa-trash"></i>
           删除歌单
         </button>

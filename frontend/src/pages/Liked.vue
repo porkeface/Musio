@@ -56,7 +56,7 @@
             </div>
             <div class="col-artist">{{ song.artist }}</div>
             <div class="col-action">
-              <button class="favorite-btn active" @click.stop="handleToggleLike(song)">
+              <button class="favorite-btn active" aria-label="取消喜欢" @click.stop="handleToggleLike(song)">
                 <i class="fa-solid fa-heart"></i>
               </button>
             </div>

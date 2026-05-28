@@ -11,7 +11,7 @@
         <div class="blur-bg"></div>
         
         <header class="detail-header">
-          <button class="close-btn" @click="$emit('close')">
+          <button class="close-btn" aria-label="关闭" @click="$emit('close')">
             <i class="fa-solid fa-chevron-down"></i>
           </button>
           <div class="header-info">
@@ -19,10 +19,16 @@
             <span class="playlist-name">{{ song?.album || '未知专辑' }}</span>
           </div>
           <div class="header-actions">
-            <button class="karaoke-btn" :class="{ active: karaokeMode }" @click="karaokeMode = !karaokeMode" title="卡拉OK模式">
+            <button class="visualizer-btn" :class="{ active: isVisualizing }" @click="toggleVisualizer" title="音频可视化">
+              <i class="fa-solid fa-chart-line"></i>
+            </button>
+            <button v-if="isVisualizing" class="visualizer-mode-btn" @click="cycleVisualizerMode" title="切换可视化模式">
+              <i class="fa-solid fa-shuffle"></i>
+            </button>
+            <button class="karaoke-btn" aria-label="卡拉OK模式" :class="{ active: karaokeMode }" @click="karaokeMode = !karaokeMode" title="卡拉OK模式">
               <i class="fa-solid fa-microphone"></i>
             </button>
-            <button class="share-btn" @click="shareSong"><i class="fa-solid fa-share-nodes"></i></button>
+            <button class="share-btn" aria-label="分享" @click="shareSong"><i class="fa-solid fa-share-nodes"></i></button>
           </div>
         </header>
 
@@ -32,6 +38,9 @@
               <div class="vinyl-cover" :style="coverStyle">
                 <i v-if="!hasRealCover" class="fa-solid fa-music"></i>
               </div>
+            </div>
+            <div class="visualizer-wrapper" v-show="isVisualizing">
+              <canvas ref="visualizerCanvas" class="visualizer-canvas" width="400" height="120"></canvas>
             </div>
             <div class="song-meta">
               <h1 class="song-title">{{ song?.title }}</h1>
@@ -70,12 +79,12 @@
 
         <footer class="detail-footer">
           <div class="action-row">
-            <button class="action-btn" :class="{ 'active': songsStore.likedSet[songsStore.currentSong?.fingerprint ?? ''] }" @click="songsStore.toggleLike(songsStore.currentSong?.fingerprint ?? '')">
+            <button class="action-btn" aria-label="喜欢" :class="{ 'active': songsStore.likedSet[songsStore.currentSong?.fingerprint ?? ''] }" @click="songsStore.toggleLike(songsStore.currentSong?.fingerprint ?? '')">
               <i :class="songsStore.likedSet[songsStore.currentSong?.fingerprint ?? ''] ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
             </button>
-            <button class="action-btn" @click="downloadSong"><i class="fa-solid fa-download"></i></button>
-            <button class="action-btn" @click="openQueue"><i class="fa-solid fa-list-ul"></i></button>
-            <button class="action-btn"><i class="fa-regular fa-comment-dots"></i></button>
+            <button class="action-btn" aria-label="下载" @click="downloadSong"><i class="fa-solid fa-download"></i></button>
+            <button class="action-btn" aria-label="播放队列" @click="openQueue"><i class="fa-solid fa-list-ul"></i></button>
+            <button class="action-btn" aria-label="评论"><i class="fa-regular fa-comment-dots"></i></button>
           </div>
         </footer>
       </div>
@@ -91,8 +100,11 @@ import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
 import { useCover } from '@/composables/useCover';
 import { useSongsStore } from '@/store/songs';
+import { useToast } from '@/composables/useToast';
+import { useAudioVisualizer } from '@/composables/useAudioVisualizer';
 
 const songsStore = useSongsStore();
+const { success } = useToast();
 
 const props = defineProps<{
   show: boolean;
@@ -112,6 +124,36 @@ const karaokeMode = ref(true);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 let lyricsAbort: AbortController | null = null;
 
+// 音频可视化
+const { isVisualizing, connect, startVisualization, stopVisualization } = useAudioVisualizer();
+const visualizerMode = ref<'bars' | 'wave' | 'circle'>('bars');
+const visualizerCanvas = ref<HTMLCanvasElement | null>(null);
+
+const toggleVisualizer = () => {
+  if (isVisualizing.value) {
+    stopVisualization()
+  } else {
+    const audioEl = document.getElementById('audio-player') as HTMLAudioElement
+    if (audioEl && visualizerCanvas.value) {
+      connect(audioEl)
+      startVisualization(visualizerCanvas.value, visualizerMode.value)
+    }
+  }
+}
+
+const cycleVisualizerMode = () => {
+  const modes: ('bars' | 'wave' | 'circle')[] = ['bars', 'wave', 'circle']
+  const idx = modes.indexOf(visualizerMode.value)
+  visualizerMode.value = modes[(idx + 1) % modes.length]
+  if (isVisualizing.value) {
+    stopVisualization()
+    const audioEl = document.getElementById('audio-player') as HTMLAudioElement
+    if (audioEl && visualizerCanvas.value) {
+      startVisualization(visualizerCanvas.value, visualizerMode.value)
+    }
+  }
+}
+
 // 卡拉OK进度：当前行的填充百分比
 const karaokeProgress = computed(() => {
   if (!karaokeMode.value || !lyrics.value.length || currentLineIndex.value < 0) return 0;
@@ -128,13 +170,12 @@ const shareSong = () => {
   if (!song) return;
   const text = `${song.title} - ${song.artist}`;
   navigator.clipboard.writeText(text).then(() => {
-    alert('已复制歌曲信息到剪贴板');
+    success('已复制歌曲信息到剪贴板');
   });
 };
 
 const openQueue = () => {
-  emit('close');
-  window.dispatchEvent(new CustomEvent('musio:open-queue'));
+  songsStore.queuePanelVisible = true;
 };
 
 const downloadSong = () => {
@@ -149,6 +190,8 @@ const downloadSong = () => {
 };
 
 watch(() => props.song, async (newSong) => {
+  // 切歌时停止可视化
+  stopVisualization();
   if (lyricsAbort) { lyricsAbort.abort(); lyricsAbort = null; }
   if (!newSong) { lyrics.value = []; return; }
   loadingLyrics.value = true;
@@ -201,6 +244,7 @@ const handleUserScroll = () => {
 };
 
 const seekToLyric = (time: number) => emit('seek', time);
+
 
 onBeforeUnmount(() => {
   if (scrollTimer) {
@@ -400,4 +444,28 @@ const hasRealCover = computed(() => !!coverUrl.value);
   .vinyl-record { width: 200px; height: 200px; }
   .lyrics-section { height: 300px; }
 }
+
+/* 音频可视化 */
+.visualizer-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.visualizer-canvas {
+  width: 100%;
+  max-width: 400px;
+  height: 120px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.visualizer-btn, .visualizer-mode-btn {
+  background: none; border: none; color: rgba(255, 255, 255, 0.4);
+  font-size: 18px; cursor: pointer; transition: 0.3s;
+  padding: 6px; border-radius: 8px;
+}
+.visualizer-btn:hover, .visualizer-mode-btn:hover { color: rgba(255, 255, 255, 0.8); }
+.visualizer-btn.active { color: #a5d8ff; background: rgba(165, 216, 255, 0.15); }
 </style>

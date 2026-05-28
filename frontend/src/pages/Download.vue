@@ -22,6 +22,9 @@ import BaseLayout from '@/components/BaseLayout.vue';
 import BaseSongList from '@/components/BaseSongList.vue';
 import { ref } from 'vue';
 import type { Song } from '@/types/song';
+import { useToast } from '@/composables/useToast';
+
+const { error: showError } = useToast();
 
 const downloading = ref(false);
 
@@ -57,7 +60,7 @@ const downloadSong = async (song: Song) => {
     
   } catch (error) {
     console.error('下载错误:', error);
-    alert(`下载失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    showError(`下载失败: ${error instanceof Error ? error.message : '未知错误'}`);
   } finally {
     downloading.value = false;
   }

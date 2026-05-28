@@ -5,7 +5,7 @@
         <div class="help-panel" @click.stop>
           <div class="help-header">
             <h3>快捷键</h3>
-            <button class="close-btn" @click="visible = false">
+            <button class="close-btn" aria-label="关闭帮助" @click="visible = false">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>

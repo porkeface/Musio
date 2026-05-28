@@ -311,15 +311,42 @@ const onTimerClickOutside = (e: MouseEvent) => {
 
 // 监听
 let isSongLoading = false; // 切歌进行中，跳过 isPlaying watcher 的 tryPlay
+let audioUnlocked = false; // 音频上下文已解锁，后续 play() 不会被浏览器阻止
+let unlockCtx: AudioContext | null = null;
+
+// 在用户首次交互时解锁音频上下文，确保后续自动切歌不被浏览器阻止
+const unlockAudio = () => {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  try {
+    unlockCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    unlockCtx.resume();
+    // 播放一个静音 buffer 来解锁音频系统
+    const buffer = unlockCtx.createBuffer(1, 1, 22050);
+    const source = unlockCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(unlockCtx.destination);
+    source.start(0);
+  } catch { /* 静默失败 */ }
+};
+
+document.addEventListener('click', unlockAudio, { once: true });
+document.addEventListener('touchstart', unlockAudio, { once: true });
+document.addEventListener('keydown', unlockAudio, { once: true });
 
 // 尝试播放，如果被浏览器阻止则等待用户交互后自动恢复
 const tryPlay = () => {
   if (!audioPlayer.value) return;
+  // 如果音频已解锁，先恢复 AudioContext
+  if (unlockCtx?.state === 'suspended') {
+    unlockCtx.resume();
+  }
   audioPlayer.value.play().catch(() => {
     // 自动播放被阻止，等待用户第一次交互后自动播放
     songsStore.isPlaying = false;
     toastInfo('点击任意处开始播放');
     const resume = () => {
+      unlockAudio(); // 确保解锁
       document.removeEventListener('click', resume);
       document.removeEventListener('touchstart', resume);
       document.removeEventListener('keydown', resume);
@@ -416,6 +443,13 @@ onBeforeUnmount(() => {
   window.removeEventListener('musio:mute', onMuteToggle);
   window.removeEventListener('musio:close-panel', onClosePanel);
   document.removeEventListener('click', onTimerClickOutside);
+  document.removeEventListener('click', unlockAudio);
+  document.removeEventListener('touchstart', unlockAudio);
+  document.removeEventListener('keydown', unlockAudio);
+  if (unlockCtx) {
+    unlockCtx.close().catch(() => {});
+    unlockCtx = null;
+  }
 });
 
 onBeforeUnmount(() => {

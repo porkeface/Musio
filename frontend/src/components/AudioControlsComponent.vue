@@ -118,6 +118,9 @@ import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
 import { useCover } from '@/composables/useCover';
 import { useSleepTimer } from '@/composables/useSleepTimer';
+import { useToast } from '@/composables/useToast';
+
+const { info: toastInfo } = useToast();
 
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const progressBar = ref<HTMLElement | null>(null);
@@ -264,6 +267,7 @@ const tryPlay = () => {
   audioPlayer.value.play().catch(() => {
     // 自动播放被阻止，等待用户第一次交互后自动播放
     songsStore.isPlaying = false;
+    toastInfo('点击任意处开始播放');
     const resume = () => {
       document.removeEventListener('click', resume);
       document.removeEventListener('touchstart', resume);

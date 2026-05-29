@@ -131,13 +131,12 @@ ${historyStats}
     // 调用流式 LLM
     const result = await streamChat(messages, systemPrompt);
 
-    // 使用 AI SDK 的 pipeTextStreamToResponse
-    result.pipeTextStreamToResponse(res);
-
-    // 监听客户端断开
-    req.on('close', () => {
-      // AI SDK 会自动处理 abort
-    });
+    // 手动发送 SSE 格式（pipeTextStreamToResponse 发送纯文本，前端期望 data: 前缀）
+    for await (const chunk of result.textStream) {
+      res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+    }
+    res.write('data: [DONE]\n\n');
+    res.end();
   } catch (err) {
     const msg = err instanceof Error ? err.message : '聊天服务异常';
     console.error('流式聊天失败:', err);

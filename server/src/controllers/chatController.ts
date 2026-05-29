@@ -85,15 +85,6 @@ function getPlayHistoryStats(): string {
  */
 export const streamChatHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    // 检查 LLM 配置
-    if (!process.env.LLM_PROVIDER && !process.env.GEMINI_API_KEY) {
-      res.status(503).json({
-        error: 'LLM 服务未配置',
-        message: '请在服务器 .env 文件中配置 LLM_PROVIDER 和对应的 API KEY',
-      });
-      return;
-    }
-
     const { messages, context } = req.body as {
       messages: ChatMessage[];
       context?: {
@@ -167,14 +158,6 @@ ${historyStats}
  */
 export const djCommentaryHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    if (!process.env.LLM_PROVIDER && !process.env.GEMINI_API_KEY) {
-      res.status(503).json({
-        error: 'LLM 服务未配置',
-        message: '请在服务器 .env 文件中配置 LLM_PROVIDER 和对应的 API KEY',
-      });
-      return;
-    }
-
     const { song, previousSong, playCount } = req.body as {
       song: { title: string; artist: string; album?: string };
       previousSong?: { title: string; artist: string };
@@ -224,14 +207,6 @@ export const djCommentaryHandler = async (req: Request, res: Response): Promise<
  */
 export const generatePlaylistHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    if (!process.env.LLM_PROVIDER && !process.env.GEMINI_API_KEY) {
-      res.status(503).json({
-        error: 'LLM 服务未配置',
-        message: '请在服务器 .env 文件中配置 LLM_PROVIDER 和对应的 API KEY',
-      });
-      return;
-    }
-
     const { prompt } = req.body as { prompt: string };
 
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {

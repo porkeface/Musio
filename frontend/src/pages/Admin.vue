@@ -43,6 +43,7 @@ import AdminOverview from '@/components/admin/AdminOverview.vue';
 import AdminSongs from '@/components/admin/AdminSongs.vue';
 import AdminUpload from '@/components/admin/AdminUpload.vue';
 import AdminDatabase from '@/components/admin/AdminDatabase.vue';
+import AdminSettings from '@/components/admin/AdminSettings.vue';
 
 interface Tab {
   id: string;
@@ -56,6 +57,7 @@ const tabs: Tab[] = [
   { id: 'songs', label: '歌曲管理', icon: 'fa-solid fa-music', component: markRaw(AdminSongs) },
   { id: 'upload', label: '上传歌曲', icon: 'fa-solid fa-cloud-arrow-up', component: markRaw(AdminUpload) },
   { id: 'database', label: '数据库', icon: 'fa-solid fa-database', component: markRaw(AdminDatabase) },
+  { id: 'settings', label: '系统设置', icon: 'fa-solid fa-gear', component: markRaw(AdminSettings) },
 ];
 
 const activeTab = ref('overview');

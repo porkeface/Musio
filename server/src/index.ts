@@ -3,6 +3,7 @@ import cors from "cors";
 import path from "path";
 
 // 1. 初始化数据库及表结构 (通过导入触发 musio.exec)
+import { loadSettingsToEnv } from "./models/settings";
 import "./models/allmusics";
 import "./models/songlists";
 import "./models/userLikes";
@@ -10,6 +11,9 @@ import "./models/userFavorites";
 import "./models/playlistSongs";
 import "./models/playHistory";
 import "./models/audioFeatures";
+
+// 1.5 从数据库加载配置到环境变量（DB 值优先于 .env）
+loadSettingsToEnv();
 
 // 2. 引入路由
 import musicRoutes from "./routes/musicRoutes";

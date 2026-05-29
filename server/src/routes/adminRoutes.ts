@@ -1,5 +1,6 @@
 import express, { Request, Response, NextFunction } from "express";
 import { getTables, getTableData, executeQuery } from "../controllers/adminController";
+import { getSettingsHandler, updateSettingsHandler } from "../controllers/adminSettingsController";
 
 const router = express.Router();
 
@@ -45,5 +46,8 @@ router.use(adminAuth);
 router.get("/tables", getTables);
 router.get("/tables/:name", getTableData);
 router.post("/query", executeQuery);
+
+router.get("/settings", getSettingsHandler);
+router.put("/settings", updateSettingsHandler);
 
 export default router;

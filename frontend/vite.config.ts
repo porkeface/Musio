@@ -33,17 +33,17 @@ server: {
     proxy: {
       // 处理所有以 /api 开头的请求
       '/api': {
-        target: 'http://localhost:3000', // 后端服务器地址
+        target: 'http://localhost:5000', // 后端服务器地址
         changeOrigin: true, // 修改请求头中的 Host 字段，解决跨域问题
       },
       // 处理所有以 /uploads 开头的请求（静态文件访问）
       '/uploads': {
-        target: 'http://localhost:3000', // 后端服务器地址
+        target: 'http://localhost:5000', // 后端服务器地址
         changeOrigin: true, // 修改请求头中的 Host 字段，解决跨域问题
       },
       // 处理上传请求 (Admin.vue 使用)
       '/upload': {
-        target: 'http://localhost:3000', // 后端服务器地址
+        target: 'http://localhost:5000', // 后端服务器地址
         changeOrigin: true,
       },
     },

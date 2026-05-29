@@ -95,7 +95,7 @@ npm install
 npm run dev
 ```
 
-后端运行在 `http://localhost:3000`
+后端运行在 `http://localhost:5000`
 
 ### 2. 启动前端
 

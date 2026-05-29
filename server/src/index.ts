@@ -179,7 +179,7 @@ app.use(
   },
 );
 
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const PORT = parseInt(process.env.PORT || '5000', 10);
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 后端服务器已模块化重构，监听端口 ${PORT}`);
 });

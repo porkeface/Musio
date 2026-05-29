@@ -6,7 +6,7 @@ import { MANAGED_KEYS, getAllSettings, setSetting, deleteSetting } from '../mode
  */
 function maskValue(key: string, value: string): string {
   if (key === 'LLM_PROVIDER') return value;
-  if (key === 'OLLAMA_BASE_URL') return value;
+  if (key === 'OLLAMA_BASE_URL' || key === 'MIMO_BASE_URL') return value;
   if (value.length <= 4) return '****';
   return '••••••••' + value.slice(-4);
 }

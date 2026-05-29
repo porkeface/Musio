@@ -13,7 +13,7 @@ export interface ChatMessage {
 }
 
 /** 支持的 LLM Provider 类型 */
-type ProviderType = 'gemini' | 'openai' | 'deepseek' | 'ollama';
+type ProviderType = 'gemini' | 'openai' | 'deepseek' | 'ollama' | 'mimo';
 
 /**
  * 根据环境变量获取 LLM 模型实例
@@ -60,6 +60,19 @@ function getModel() {
         baseURL,
       });
       return ollama.chat('llama3.1');
+    }
+
+    case 'mimo': {
+      const apiKey = process.env.MIMO_API_KEY;
+      if (!apiKey) {
+        throw new Error('MIMO_API_KEY 未配置，请在系统设置中填写');
+      }
+      const mimoBaseURL = process.env.MIMO_BASE_URL || 'https://api.siliconflow.cn/v1';
+      const mimo = createOpenAI({
+        apiKey,
+        baseURL: mimoBaseURL,
+      });
+      return mimo.chat('mimo-v2.5');
     }
 
     default:

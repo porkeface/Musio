@@ -21,6 +21,8 @@ export const MANAGED_KEYS = [
   'OPENAI_API_KEY',
   'DEEPSEEK_API_KEY',
   'OLLAMA_BASE_URL',
+  'MIMO_API_KEY',
+  'MIMO_BASE_URL',
   'ADMIN_API_KEY',
 ] as const;
 

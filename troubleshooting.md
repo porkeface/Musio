@@ -31,7 +31,7 @@
 2. **CORS 跨域限制**：前端 (Port 5173/8080) 请求后端 (Port 3000) 时未正确处理跨域。
 
 ### 解决方案
-- **修正 API 路径**：在 [Admin.vue](frontend/src/pages/Admin.vue) 中，将 `fetch` 地址修改为后端服务的网络地址：`http://localhost:3000/api/admin/music/upload`。
+- **修正 API 路径**：在 [Admin.vue](frontend/src/pages/Admin.vue) 中，将 `fetch` 地址修改为后端服务的网络地址：`http://localhost:5000/api/admin/music/upload`。
 - **开启后端托管**：在 [server.ts](server/server.ts) 中添加 `express.static` 中间件，托管 `uploads` 目录。
 - **完善 CORS**：后端引入 `cors` 中间件并正确配置。
 

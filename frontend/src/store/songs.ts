@@ -197,6 +197,17 @@ export const useSongsStore = defineStore('songs', () => {
     queuePanelVisible.value = !queuePanelVisible.value
   }
 
+  /**
+   * 添加歌曲到队列末尾
+   * 如果歌曲已在队列中，不重复添加
+   */
+  function addToQueue(song: Song) {
+    const exists = songs.value.some(s => s.fingerprint === song.fingerprint)
+    if (!exists) {
+      songs.value = [...songs.value, song]
+    }
+  }
+
   function removeFromQueue(index: number) {
     if (index < 0 || index >= songs.value.length) return
     const removed = songs.value[index]
@@ -317,6 +328,7 @@ export const useSongsStore = defineStore('songs', () => {
     fetchLikedSongs,
     toggleLike,
     toggleQueuePanel,
+    addToQueue,
     removeFromQueue,
     moveToNext,
     reorderQueue,

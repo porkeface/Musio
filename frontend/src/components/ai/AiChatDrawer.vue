@@ -75,6 +75,25 @@
               </div>
               <div class="message-bubble">
                 <div class="message-content" v-html="renderMarkdown(msg.content)"></div>
+                <!-- 歌曲卡片区域 -->
+                <div v-if="msg.songs && msg.songs.length > 0" class="songs-container">
+                  <div class="songs-header">
+                    <span class="songs-label">
+                      <i class="fas fa-music"></i> 为你推荐
+                    </span>
+                    <button class="play-all-btn" @click="handlePlayAll(msg.songs)">
+                      <i class="fas fa-play"></i> 全部播放
+                    </button>
+                  </div>
+                  <div class="songs-list">
+                    <AiSongCard
+                      v-for="(song, si) in msg.songs"
+                      :key="song.fingerprint"
+                      :song="song"
+                      :index="si"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -141,7 +160,8 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
 import { useSongsStore } from '@/store/songs'
-import { useAiChat } from '@/composables/useAiChat'
+import { useAiChat, type SongReference } from '@/composables/useAiChat'
+import AiSongCard from './AiSongCard.vue'
 
 const songsStore = useSongsStore()
 const { messages, isStreaming, error, sendMessage, clearChat, stopStreaming } = useAiChat()
@@ -204,6 +224,8 @@ function renderMarkdown(text: string): string {
   if (!text) return ''
 
   let html = text
+    // 先移除 ```songs 代码块（由 tool_result 单独处理，不应显示给用户）
+    .replace(/```songs\s*[\r\n]+[\s\S]*?[\r\n]+```/g, '')
     // HTML 转义（防止 XSS）
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -244,6 +266,22 @@ function renderMarkdown(text: string): string {
   html = html.replace(/<\/(h[234]|ul|ol|pre)><br>/g, '</$1>')
 
   return html
+}
+
+/** 播放全部推荐歌曲 */
+function handlePlayAll(songs: SongReference[]) {
+  // 找到完整的 Song 对象
+  const fullSongs = songs
+    .map(rec => songsStore.songs.find(s => s.fingerprint === rec.fingerprint))
+    .filter(Boolean)
+
+  if (fullSongs.length === 0) return
+
+  // 播放第一首，其余加入队列
+  songsStore.setCurrentSong(fullSongs[0])
+  for (let i = 1; i < fullSongs.length; i++) {
+    songsStore.addToQueue(fullSongs[i])
+  }
 }
 </script>
 
@@ -602,6 +640,8 @@ function renderMarkdown(text: string): string {
   line-height: 1.6;
   word-break: break-word;
   position: relative;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .chat-message.user .message-bubble {
@@ -617,6 +657,79 @@ function renderMarkdown(text: string): string {
   color: var(--text-primary);
   border-bottom-left-radius: 4px;
   backdrop-filter: blur(10px);
+}
+
+/* 歌曲卡片容器 */
+.songs-container {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.songs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.songs-label {
+  font-size: 12px;
+  color: rgba(165, 216, 255, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.songs-label i {
+  font-size: 11px;
+}
+
+.play-all-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.2s;
+}
+
+.play-all-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(165, 216, 255, 0.3);
+}
+
+.play-all-btn i {
+  font-size: 10px;
+}
+
+.songs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.songs-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.songs-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.songs-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
 }
 
 /* 流式输出指示器 */

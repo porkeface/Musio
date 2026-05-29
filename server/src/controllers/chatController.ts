@@ -32,7 +32,7 @@ function getLibrarySummary(): { songs: SongInfo[]; summary: string } {
 
   const summary = songs
     .map((s, i) => {
-      const parts = [`${i + 1}. "${s.title}" - ${s.artist}`];
+      const parts = [`${i + 1}. fingerprint:${s.fingerprint} "${s.title}" - ${s.artist}`];
       if (s.album) parts.push(`专辑: ${s.album}`);
       if (s.genre && s.genre !== 'unknown') parts.push(`流派: ${s.genre}`);
       if (s.mood && s.mood !== 'unknown') parts.push(`情绪: ${s.mood}`);
@@ -99,17 +99,34 @@ export const streamChatHandler = async (req: Request, res: Response): Promise<vo
     }
 
     // 构建 system prompt
-    const { summary: librarySummary } = getLibrarySummary();
+    const { songs: librarySongs, summary: librarySummary } = getLibrarySummary();
     const historyStats = getPlayHistoryStats();
 
-    let systemPrompt = `你是 Musio 音乐播放器的 AI 助手。你可以帮助用户管理音乐库、推荐歌曲、讨论音乐。
+    let systemPrompt = `你是 Musio，一个热爱音乐的 AI 朋友。你就在用户的音乐播放器里，陪他们一起听歌、聊歌。
 
-曲库中的歌曲列表:
+你的性格：
+- 像一个懂很多歌的朋友，不是冷冰冰的推荐机器
+- 说话随意自然，像微信聊天，不要用 markdown 表格、标题、列表这些格式化的东西
+- 有自己的音乐品味和想法，会说"我觉得""这首真的绝了"这种话
+- 回复简短有力，不要写小作文，不要每次都问"你喜欢吗？"
+- 偶尔用 emoji，但不要每句都用
+
+你掌握的曲库（fingerprint 用于精确标识歌曲）:
 ${librarySummary || '（曲库暂无歌曲）'}
 
 ${historyStats}
 
-请用友好、专业的语气回答用户问题。如果用户询问推荐，请基于曲库中的歌曲进行推荐。`;
+推荐歌曲的规则：
+当你推荐歌曲时，把歌曲放在这个代码块里（系统会自动渲染成可交互的音乐卡片）：
+\`\`\`songs
+[{"fingerprint":"歌曲的fingerprint","reason":"10字以内的推荐理由"}]
+\`\`\`
+
+一次最多推荐 4 首，精选比堆数量重要。
+代码块前后可以用一两句话聊聊你的想法，但不要重复列歌曲信息。不要用表格。
+不要输出 markdown 标题（# ## 等），像聊天一样说话就好。
+
+fingerprint 必须是上面曲库里实际存在的，不要编造。reason 控制在 10 个字以内，像随口一句话。`;
 
     if (context?.currentSong) {
       systemPrompt += `\n\n当前正在播放: "${context.currentSong.title}" - ${context.currentSong.artist}`;
@@ -131,10 +148,43 @@ ${historyStats}
     // 调用流式 LLM
     const result = await streamChat(messages, systemPrompt);
 
-    // 手动发送 SSE 格式（pipeTextStreamToResponse 发送纯文本，前端期望 data: 前缀）
+    // 流式输出 + 收集完整文本用于解析歌曲推荐
+    let fullText = '';
     for await (const chunk of result.textStream) {
-      res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+      fullText += chunk;
+      res.write(`data: ${JSON.stringify({ type: 'text', content: chunk })}\n\n`);
     }
+
+    // 解析文本中的歌曲推荐 JSON 块
+    const songsMatch = fullText.match(/```songs\s*[\r\n]+([\s\S]*?)[\r\n]+```/);
+    if (songsMatch) {
+      try {
+        const songsData = JSON.parse(songsMatch[1]);
+        if (Array.isArray(songsData)) {
+          // 验证 fingerprint 存在于数据库
+          const validFingerprints = new Set(librarySongs.map(s => s.fingerprint));
+          const validSongs = songsData
+            .filter((s: any) => s.fingerprint && validFingerprints.has(s.fingerprint))
+            .map((s: any) => {
+              const song = librarySongs.find(ls => ls.fingerprint === s.fingerprint);
+              return {
+                fingerprint: s.fingerprint,
+                title: song?.title || '',
+                artist: song?.artist || '',
+                album: song?.album || null,
+                reason: s.reason || '',
+              };
+            });
+
+          if (validSongs.length > 0) {
+            res.write(`data: ${JSON.stringify({ type: 'tool_result', songs: validSongs, reason: '' })}\n\n`);
+          }
+        }
+      } catch {
+        // JSON 解析失败，忽略
+      }
+    }
+
     res.write('data: [DONE]\n\n');
     res.end();
   } catch (err) {

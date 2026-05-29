@@ -1,9 +1,18 @@
 import { ref, type Ref, watch } from 'vue'
 import type { Song } from '@/types/song'
 
+export interface SongReference {
+  fingerprint: string
+  title: string
+  artist: string
+  album?: string | null
+  reason?: string
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  songs?: SongReference[]
 }
 
 export interface PlaylistResult {
@@ -95,9 +104,10 @@ export function useAiChat() {
 
       const decoder = new TextDecoder()
       let buffer = ''
+      let streamDone = false
 
       // 4. 解析 SSE 流
-      while (true) {
+      while (!streamDone) {
         const { done, value } = await reader.read()
         if (done) break
 
@@ -115,40 +125,66 @@ export function useAiChat() {
             const data = trimmed.slice(6)
 
             if (data === '[DONE]') {
+              streamDone = true
               break
             }
 
             try {
               const parsed = JSON.parse(data)
 
-              // 兼容多种 SSE 数据格式
-              let token = ''
-              if (typeof parsed === 'string') {
-                token = parsed
-              } else if (typeof parsed.text === 'string') {
-                token = parsed.text
-              } else if (typeof parsed.chunk === 'string') {
-                token = parsed.chunk
-              } else if (typeof parsed.content === 'string') {
-                token = parsed.content
-              } else if (typeof parsed.delta === 'string') {
-                token = parsed.delta
-              } else if (parsed.choices?.[0]?.delta?.content) {
-                token = parsed.choices[0].delta.content
-              }
-
-              if (token) {
-                // 不可变更新 assistant 消息
+              // 新格式：带 type 字段
+              if (parsed.type === 'text' && typeof parsed.content === 'string') {
                 const updated = [...messages.value]
                 updated[assistantIndex] = {
                   ...updated[assistantIndex],
-                  content: updated[assistantIndex].content + token,
+                  content: updated[assistantIndex].content + parsed.content,
                 }
                 messages.value = updated
+              } else if (parsed.type === 'tool_result' && Array.isArray(parsed.songs)) {
+                // 工具返回的歌曲推荐结果
+                const updated = [...messages.value]
+                updated[assistantIndex] = {
+                  ...updated[assistantIndex],
+                  songs: [
+                    ...(updated[assistantIndex].songs || []),
+                    ...parsed.songs.map((s: any) => ({
+                      fingerprint: s.fingerprint,
+                      title: s.title,
+                      artist: s.artist,
+                      album: s.album,
+                      reason: s.reason || '',
+                    })),
+                  ],
+                }
+                messages.value = updated
+              } else {
+                // 兼容旧格式：纯文本 chunk
+                let token = ''
+                if (typeof parsed === 'string') {
+                  token = parsed
+                } else if (typeof parsed.text === 'string') {
+                  token = parsed.text
+                } else if (typeof parsed.chunk === 'string') {
+                  token = parsed.chunk
+                } else if (typeof parsed.content === 'string') {
+                  token = parsed.content
+                } else if (typeof parsed.delta === 'string') {
+                  token = parsed.delta
+                } else if (parsed.choices?.[0]?.delta?.content) {
+                  token = parsed.choices[0].delta.content
+                }
+
+                if (token) {
+                  const updated = [...messages.value]
+                  updated[assistantIndex] = {
+                    ...updated[assistantIndex],
+                    content: updated[assistantIndex].content + token,
+                  }
+                  messages.value = updated
+                }
               }
             } catch {
               // 非 JSON 格式，可能是 Vercel AI SDK 的 0:"text" 格式
-              // 尝试提取文本内容
               const match = trimmed.match(/^\d+:"(.*)"$/)
               if (match) {
                 const token = match[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\')
@@ -184,6 +220,8 @@ export function useAiChat() {
    * 清空对话
    */
   function clearChat() {
+    // 先停止正在进行的流式请求，避免 stale index 写入
+    stopStreaming()
     messages.value = []
     error.value = null
     localStorage.removeItem(STORAGE_KEY)

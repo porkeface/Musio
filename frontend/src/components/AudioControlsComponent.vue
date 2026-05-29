@@ -49,6 +49,9 @@
           <button class="queue-btn" aria-label="播放队列" @click="songsStore.toggleQueuePanel" title="播放队列">
             <i class="fa-solid fa-list-ul"></i>
           </button>
+          <button class="queue-btn ai-chat-btn" aria-label="AI 助手" @click="songsStore.toggleAiChat" title="AI 音乐助手">
+            <i class="fa-solid fa-robot"></i>
+          </button>
           <div class="sleep-timer-wrapper">
             <button
               class="timer-btn"

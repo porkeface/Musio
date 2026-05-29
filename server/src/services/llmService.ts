@@ -97,7 +97,7 @@ export async function streamChat(messages: ChatMessage[], systemPrompt: string) 
       content: m.content,
     })),
     maxTokens: 1200,
-    temperature: 0.8,
+    temperature: 0.5,
   });
 }
 

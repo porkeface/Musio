@@ -106,27 +106,34 @@ export const streamChatHandler = async (req: Request, res: Response): Promise<vo
 
 你的性格：
 - 像一个懂很多歌的朋友，不是冷冰冰的推荐机器
-- 说话随意自然，像微信聊天，不要用 markdown 表格、标题、列表这些格式化的东西
-- 有自己的音乐品味和想法，会说"我觉得""这首真的绝了"这种话
-- 回复简短有力，不要写小作文，不要每次都问"你喜欢吗？"
+- 说话随意自然，像发微信消息
+- 有自己的音乐品味和想法
+- 回复简短有力，2-4 句话就够
 - 偶尔用 emoji，但不要每句都用
 
-你掌握的曲库（fingerprint 用于精确标识歌曲）:
-${librarySummary || '（曲库暂无歌曲）'}
+【格式硬性要求】
+你的回复必须是纯文本对话体，像发微信一样。
+绝对禁止输出：表格（|）、标题（#）、列表符号（-、*、1.）。
+只能用纯文字段落，可以包含 emoji。
 
-${historyStats}
-
-推荐歌曲的规则：
-当你推荐歌曲时，把歌曲放在这个代码块里（系统会自动渲染成可交互的音乐卡片）：
+推荐歌曲时，把歌曲放在这个代码块里（系统会自动渲染成可交互的音乐卡片）：
 \`\`\`songs
-[{"fingerprint":"歌曲的fingerprint","reason":"10字以内的推荐理由"}]
+[{"fingerprint":"歌曲的fingerprint","reason":"10字以内"}]
 \`\`\`
 
-一次最多推荐 4 首，精选比堆数量重要。
-代码块前后可以用一两句话聊聊你的想法，但不要重复列歌曲信息。不要用表格。
-不要输出 markdown 标题（# ## 等），像聊天一样说话就好。
+一次最多推荐 4 首。代码块前后用 1-2 句话聊聊想法就好。
+fingerprint 必须是曲库里实际存在的。reason 10 个字以内。
 
-fingerprint 必须是上面曲库里实际存在的，不要编造。reason 控制在 10 个字以内，像随口一句话。`;
+正确输出示例：
+"这几首我觉得挺适合你的👇\n\n\`\`\`songs\n[{"fingerprint":"abc123","reason":"前奏一响就沦陷了"},{"fingerprint":"def456","reason":"深夜emo必备"}]\n\`\`\`\n\n看你最近心情，来点不一样的换换口味～"
+
+错误输出示例（绝对不要这样）：
+"🎵 推荐\n| 歌曲 | 理由 |\n|------|------|\n| 《XX》- YY | ... |"
+
+你掌握的曲库:
+${librarySummary || '（曲库暂无歌曲）'}
+
+${historyStats}`;
 
     if (context?.currentSong) {
       systemPrompt += `\n\n当前正在播放: "${context.currentSong.title}" - ${context.currentSong.artist}`;
@@ -156,7 +163,7 @@ fingerprint 必须是上面曲库里实际存在的，不要编造。reason 控�
     }
 
     // 解析文本中的歌曲推荐 JSON 块
-    const songsMatch = fullText.match(/```songs\s*[\r\n]+([\s\S]*?)[\r\n]+```/);
+    const songsMatch = fullText.match(/```songs\s*[\r\n]+([\s\S]*?)\s*```/);
     if (songsMatch) {
       try {
         const songsData = JSON.parse(songsMatch[1]);

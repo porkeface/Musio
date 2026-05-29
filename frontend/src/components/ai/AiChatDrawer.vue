@@ -224,46 +224,35 @@ function renderMarkdown(text: string): string {
   if (!text) return ''
 
   let html = text
-    // 先移除 ```songs 代码块（由 tool_result 单独处理，不应显示给用户）
-    .replace(/```songs\s*[\r\n]+[\s\S]*?[\r\n]+```/g, '')
+    // 移除 ```songs 代码块（由 tool_result 单独处理）
+    .replace(/```songs\s*[\r\n]+[\s\S]*?\s*```/g, '')
+    // 移除 markdown 表格（行以 | 开头/结尾）
+    .replace(/^\|.*\|$/gm, '')
+    // 移除表格分隔行 |---|---|
+    .replace(/^\|[-\s:|]+\|$/gm, '')
+    // 移除标题符号 # ## ###（保留文字）
+    .replace(/^#{1,6}\s+/gm, '')
+    // 移除列表符号 - * + 1.（保留文字）
+    .replace(/^[\s]*[-*+]\s+/gm, '')
+    .replace(/^[\s]*\d+\.\s+/gm, '')
+    // 移除分隔线 ---
+    .replace(/^---+$/gm, '')
     // HTML 转义（防止 XSS）
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 
-  // 代码块 ```...```
-  html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
-
-  // 行内代码 `...`
-  html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
-
-  // 标题 ### / ## / #
-  html = html.replace(/^### (.+)$/gm, '<h4>$1</h4>')
-  html = html.replace(/^## (.+)$/gm, '<h3>$1</h3>')
-  html = html.replace(/^# (.+)$/gm, '<h2>$1</h2>')
-
-  // 粗体和斜体
+  // 粗体（保留，但不处理斜体，避免误匹配歌曲名中的 * 号）
   html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>')
-
-  // 分隔线 ---
-  html = html.replace(/^---$/gm, '<hr>')
-
-  // 无序列表 - item
-  html = html.replace(/^- (.+)$/gm, '<li>$1</li>')
-  // 连续 <li> 包裹为 <ul>
-  html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>')
-
-  // 有序列表 1. item
-  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
-  // 注意：有序和无序的 li 会混在一起，这里简单处理
 
   // 换行
   html = html.replace(/\n/g, '<br>')
 
-  // 清理多余的 <br> 在块级元素前后
-  html = html.replace(/<br><(h[234]|ul|ol|hr|pre)/g, '<$1')
-  html = html.replace(/<\/(h[234]|ul|ol|pre)><br>/g, '</$1>')
+  // 清理多余空行（超过 2 个连续 <br> 压缩为 2 个）
+  html = html.replace(/(<br>\s*){3,}/g, '<br><br>')
+
+  // 去掉首尾 <br>
+  html = html.replace(/^(<br>\s*)+/, '').replace(/(\s*<br>)+$/, '')
 
   return html
 }

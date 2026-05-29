@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { ref, type Ref, watch } from 'vue'
 import type { Song } from '@/types/song'
 
 export interface ChatMessage {
@@ -6,24 +6,40 @@ export interface ChatMessage {
   content: string
 }
 
-export interface DjCommentary {
-  commentary: string
-}
-
 export interface PlaylistResult {
-  songs: Array<{ title: string; artist: string; reason: string }>
+  songs: Array<{ fingerprint: string; title: string; artist: string; album: string | null }>
   explanation: string
 }
 
+const STORAGE_KEY = 'musio-ai-chat-messages'
+
 export function useAiChat() {
-  const messages: Ref<ChatMessage[]> = ref([])
+  const messages: Ref<ChatMessage[]> = ref(
+    (() => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY)
+        return stored ? JSON.parse(stored) : []
+      } catch {
+        return []
+      }
+    })()
+  )
   const isStreaming = ref(false)
   const error: Ref<string | null> = ref(null)
+  let abortController: AbortController | null = null
+
+  watch(messages, (val) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
+    } catch {
+      // localStorage 满了或其他错误，忽略
+    }
+  }, { deep: true })
 
   /**
    * 发送消息并处理 SSE 流式响应
    */
-  async function sendMessage(content: string, currentSong?: Song | null) {
+  async function sendMessage(content: string, currentSong?: Song | null, playlist?: Array<{ title: string; artist: string }>) {
     error.value = null
 
     // 1. 添加用户消息
@@ -34,6 +50,12 @@ export function useAiChat() {
     const assistantMessage: ChatMessage = { role: 'assistant', content: '' }
     messages.value = [...messages.value, assistantMessage]
     const assistantIndex = messages.value.length - 1
+
+    // 取消之前的请求
+    if (abortController) {
+      abortController.abort()
+    }
+    abortController = new AbortController()
 
     isStreaming.value = true
 
@@ -48,6 +70,10 @@ export function useAiChat() {
         }
       }
 
+      if (playlist && playlist.length > 0) {
+        context.playlist = playlist.map(s => ({ title: s.title, artist: s.artist }))
+      }
+
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -55,6 +81,7 @@ export function useAiChat() {
           messages: messages.value.slice(0, -1), // 不包含空的 assistant 消息
           context,
         }),
+        signal: abortController.signal,
       })
 
       if (!res.ok) {
@@ -137,6 +164,10 @@ export function useAiChat() {
         }
       }
     } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        // 请求被取消，不显示错误
+        return
+      }
       const msg = e instanceof Error ? e.message : '发送消息失败'
       error.value = msg
       // 移除空的 assistant 消息
@@ -145,6 +176,7 @@ export function useAiChat() {
       }
     } finally {
       isStreaming.value = false
+      abortController = null
     }
   }
 
@@ -154,34 +186,7 @@ export function useAiChat() {
   function clearChat() {
     messages.value = []
     error.value = null
-  }
-
-  /**
-   * 请求 DJ 解说
-   */
-  async function requestDjCommentary(song: {
-    title: string
-    artist: string
-    album?: string
-  }): Promise<string> {
-    try {
-      const res = await fetch('/api/ai/dj-commentary', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(song),
-      })
-
-      if (!res.ok) {
-        throw new Error(`请求失败: ${res.status}`)
-      }
-
-      const data = await res.json()
-      return data.commentary ?? ''
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : '获取 DJ 解说失败'
-      error.value = msg
-      return ''
-    }
+    localStorage.removeItem(STORAGE_KEY)
   }
 
   /**
@@ -211,13 +216,22 @@ export function useAiChat() {
     }
   }
 
+  /**
+   * 停止当前流式请求
+   */
+  function stopStreaming() {
+    if (abortController) {
+      abortController.abort()
+    }
+  }
+
   return {
     messages,
     isStreaming,
     error,
     sendMessage,
     clearChat,
-    requestDjCommentary,
+    stopStreaming,
     generatePlaylist,
   }
 }

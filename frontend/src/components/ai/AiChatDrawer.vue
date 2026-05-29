@@ -114,12 +114,23 @@ const { messages, isStreaming, error, sendMessage, clearChat } = useAiChat()
 const inputText = ref('')
 const messagesContainer = ref<HTMLElement>()
 
-const suggestedPrompts = [
-  '推荐一些适合深夜听的歌',
-  '这首歌是什么风格？',
-  '创建一个运动歌单',
-  '我的播放习惯是怎样的？',
-]
+const suggestedPrompts = computed(() => {
+  const song = songsStore.currentSong
+  if (song) {
+    return [
+      `推荐和"${song.title}"类似的歌`,
+      '这首歌是什么风格？',
+      '帮我创建一个运动歌单',
+      '我的播放习惯是怎样的？',
+    ]
+  }
+  return [
+    '推荐一些适合深夜听的歌',
+    '帮我创建一个运动歌单',
+    '我的播放习惯是怎样的？',
+    '推荐一些轻松的歌',
+  ]
+})
 
 const lastMessageEmpty = computed(() => {
   const last = messages.value[messages.value.length - 1]
@@ -130,7 +141,7 @@ async function handleSend(text?: string) {
   const content = (text ?? inputText.value).trim()
   if (!content || isStreaming.value) return
   inputText.value = ''
-  await sendMessage(content, songsStore.currentSong)
+  await sendMessage(content, songsStore.currentSong, songsStore.songs)
 }
 
 // 自动滚动到底部
@@ -146,13 +157,50 @@ watch(
   { deep: true }
 )
 
-// 简单 Markdown 渲染
 function renderMarkdown(text: string): string {
   if (!text) return ''
-  return text
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/\n/g, '<br>')
+
+  let html = text
+    // HTML 转义（防止 XSS）
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
+  // 代码块 ```...```
+  html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+
+  // 行内代码 `...`
+  html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+
+  // 标题 ### / ## / #
+  html = html.replace(/^### (.+)$/gm, '<h4>$1</h4>')
+  html = html.replace(/^## (.+)$/gm, '<h3>$1</h3>')
+  html = html.replace(/^# (.+)$/gm, '<h2>$1</h2>')
+
+  // 粗体和斜体
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>')
+
+  // 分隔线 ---
+  html = html.replace(/^---$/gm, '<hr>')
+
+  // 无序列表 - item
+  html = html.replace(/^- (.+)$/gm, '<li>$1</li>')
+  // 连续 <li> 包裹为 <ul>
+  html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>')
+
+  // 有序列表 1. item
+  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+  // 注意：有序和无序的 li 会混在一起，这里简单处理
+
+  // 换行
+  html = html.replace(/\n/g, '<br>')
+
+  // 清理多余的 <br> 在块级元素前后
+  html = html.replace(/<br><(h[234]|ul|ol|hr|pre)/g, '<$1')
+  html = html.replace(/<\/(h[234]|ul|ol|pre)><br>/g, '</$1>')
+
+  return html
 }
 </script>
 
@@ -362,6 +410,58 @@ function renderMarkdown(text: string): string {
 
 .message-content :deep(em) {
   font-style: italic;
+}
+
+.message-content :deep(h2) {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 12px 0 6px;
+}
+
+.message-content :deep(h3) {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 10px 0 4px;
+}
+
+.message-content :deep(h4) {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 8px 0 4px;
+}
+
+.message-content :deep(ul) {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.message-content :deep(li) {
+  margin: 2px 0;
+}
+
+.message-content :deep(hr) {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 8px 0;
+}
+
+.message-content :deep(pre) {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+.message-content :deep(.inline-code) {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 13px;
 }
 
 /* 打字指示器 */

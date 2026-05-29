@@ -98,6 +98,7 @@ app.use("/api/music/upload", uploadRateLimiter);
 // LLM 接口加专用限制（20 次/分钟）
 app.use("/api/ai/chat", llmRateLimiter);
 app.use("/api/ai/dj-commentary", llmRateLimiter);
+app.use("/api/ai/generate-playlist", llmRateLimiter);
 
 // 路由注册
 app.use("/api/music", musicRoutes);

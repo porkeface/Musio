@@ -6,6 +6,11 @@ import {
   getFeatures,
   getStats,
 } from '../controllers/aiController';
+import {
+  streamChatHandler,
+  djCommentaryHandler,
+  generatePlaylistHandler,
+} from '../controllers/chatController';
 
 const router = express.Router();
 
@@ -23,5 +28,14 @@ router.get('/features/:fingerprint', getFeatures);
 
 // GET /api/ai/stats — 获取 AI 分析统计
 router.get('/stats', getStats);
+
+// POST /api/ai/chat — SSE 流式聊天
+router.post('/chat', streamChatHandler);
+
+// POST /api/ai/dj-commentary — DJ 解说
+router.post('/dj-commentary', djCommentaryHandler);
+
+// POST /api/ai/generate-playlist — 自然语言播放列表生成
+router.post('/generate-playlist', generatePlaylistHandler);
 
 export default router;

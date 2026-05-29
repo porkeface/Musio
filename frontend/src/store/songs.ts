@@ -25,6 +25,13 @@ export const useSongsStore = defineStore('songs', () => {
   const queuePanelVisible = ref(false)
   const likedSet = ref<Record<string, boolean>>({})
 
+  // DJ 解说相关状态
+  const djCommentary = ref<string | null>(null)
+  const djVisible = ref(false)
+
+  // AI 聊天面板状态
+  const aiChatVisible = ref(false)
+
   // --- Getters ---
   const currentSongUrl = computed(() => {
     return currentSong.value ? currentSong.value.url : ''
@@ -226,6 +233,31 @@ export const useSongsStore = defineStore('songs', () => {
     songs.value = newSongs
   }
 
+  function toggleAiChat() {
+    aiChatVisible.value = !aiChatVisible.value
+  }
+
+  async function fetchDjCommentary(song: { title: string; artist: string; album?: string | null }) {
+    try {
+      const res = await fetch('/api/ai/dj-commentary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          song: { title: song.title, artist: song.artist, album: song.album },
+          previousSong: currentSong.value ? { title: currentSong.value.title, artist: currentSong.value.artist } : undefined
+        })
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data.commentary) {
+        djCommentary.value = data.commentary
+        djVisible.value = true
+      }
+    } catch {
+      // 静默失败，DJ 解说不是关键功能
+    }
+  }
+
   async function toggleLike(songFp: string) {
     const userId = getCurrentUserId()
     try {
@@ -272,6 +304,9 @@ export const useSongsStore = defineStore('songs', () => {
     currentSongUrl,
     currentIndex,
     queuePanelVisible,
+    djCommentary,
+    djVisible,
+    aiChatVisible,
     getCurrentUserId,
     setCurrentSong,
     togglePlay,
@@ -285,5 +320,7 @@ export const useSongsStore = defineStore('songs', () => {
     removeFromQueue,
     moveToNext,
     reorderQueue,
+    toggleAiChat,
+    fetchDjCommentary,
   }
 })

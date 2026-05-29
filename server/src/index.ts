@@ -79,6 +79,8 @@ function createRateLimiter(windowMs: number, max: number) {
 const globalRateLimiter = createRateLimiter(60 * 1000, 100);
 // 上传接口严格限制：10 次/分钟
 const uploadRateLimiter = createRateLimiter(60 * 1000, 10);
+// LLM 接口限制：20 次/分钟
+const llmRateLimiter = createRateLimiter(60 * 1000, 20);
 
 // 静态资源托管
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
@@ -88,6 +90,10 @@ app.use("/api", globalRateLimiter);
 
 // 上传接口加更严格限制
 app.use("/api/music/upload", uploadRateLimiter);
+
+// LLM 接口加专用限制（20 次/分钟）
+app.use("/api/ai/chat", llmRateLimiter);
+app.use("/api/ai/dj-commentary", llmRateLimiter);
 
 // 路由注册
 app.use("/api/music", musicRoutes);

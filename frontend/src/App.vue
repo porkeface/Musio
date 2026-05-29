@@ -97,6 +97,7 @@
     <AudioControlsComponent />
     <KeyboardHelp />
     <PlayQueue />
+    <AiChatDrawer />
     <ToastContainer />
   </template>
 
@@ -111,6 +112,7 @@ import Glimmer from '@/components/Glimmer.vue';
 import AudioControlsComponent from '@/components/AudioControlsComponent.vue';
 import KeyboardHelp from '@/components/KeyboardHelp.vue';
 import PlayQueue from '@/components/PlayQueue.vue';
+import AiChatDrawer from '@/components/ai/AiChatDrawer.vue';
 import ToastContainer from '@/components/ToastContainer.vue';
 
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';

@@ -118,6 +118,7 @@
       @close="showDetail = false"
       @seek="onSeek"
     />
+    <AiDjCard />
   </Teleport>
 </template>
 
@@ -125,6 +126,7 @@
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useSongsStore } from '@/store/songs';
 import PlayerDetail from './PlayerDetail.vue';
+import AiDjCard from '@/components/ai/AiDjCard.vue';
 import type { Song } from '@/types/song';
 import { hashString } from '@/utils/hashString';
 import { useCover } from '@/composables/useCover';
@@ -378,6 +380,16 @@ watch(volume, (newVol) => {
     audioPlayer.value.volume = newVol;
   }
   localStorage.setItem(VOLUME_KEY, String(newVol));
+});
+
+// 监听切歌，触发 DJ 解说
+watch(() => songsStore.currentSong, (newSong) => {
+  if (newSong) {
+    // 延迟 1 秒触发，让歌曲先开始播放
+    setTimeout(() => {
+      songsStore.fetchDjCommentary(newSong)
+    }, 1000)
+  }
 });
 
 // 快捷键事件处理
